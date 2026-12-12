@@ -372,6 +372,7 @@ function saveProduct(){
     for(const v of variants){const o=ancien.variants.find(x=>String(x.id)===String(v.id));if(o&&Number(o.stock)!==Number(v.stock))ajouterDeltaStock(v.id,v.stock-o.stock)}
   }
   let p={id:editId||id(),name,code,category:productCategory.value,buy:+buy,sell:+sell,photo:currentPhoto||"",variants};
+  if(ancien&&ancien.photoUrl){p.photoUrl=ancien.photoUrl;p.photoSig=ancien.photoSig}
   if(editId){let i=db.products.findIndex(x=>x.id===editId);if(i>=0)db.products[i]=p}else db.products.push(p);
   db.deletedProducts=db.deletedProducts.filter(d=>String(d.code).toLowerCase()!==code.toLowerCase());
   resetProductForm();saveDB();
@@ -984,6 +985,42 @@ async function livrerCommandeEnLigne(commandeId){
 
 /* ================= SYNCHRONISATION DES PRODUITS ================= */
 let colonnePhotoManquante=false;
+const BUCKET_PHOTOS="photos";
+let stockagePhotosIndisponible=false;
+function signaturePhoto(d){let h=0;const pas=Math.max(1,Math.floor(d.length/300));for(let i=0;i<d.length;i+=pas)h=(h*31+d.charCodeAt(i))|0;return d.length+"x"+(h>>>0).toString(36)}
+function cheminDepuisUrl(u){const m=String(u||"").match(/\/object\/public\/photos\/(.+?)(?:\?.*)?$/);return m?decodeURIComponent(m[1]):null}
+function supprimerFichierPhoto(url){
+  const c=cheminDepuisUrl(url);
+  if(c&&supabaseClient&&supabaseClient.storage){try{Promise.resolve(supabaseClient.storage.from(BUCKET_PHOTOS).remove([c])).catch(()=>{})}catch(e){}}
+}
+function produitADePhotoALourde(){return db.products.some(p=>p.photo&&/^data:image\//.test(p.photo)&&!p.photoUrl)}
+async function televerserPhoto(p){
+  /* Renvoie l'adresse de la photo à enregistrer en ligne ("" = aucune photo) */
+  if(!p.photo){
+    if(p.photoUrl){supprimerFichierPhoto(p.photoUrl);p.photoUrl="";p.photoSig=""}
+    return "";
+  }
+  if(!/^data:image\//.test(p.photo))return p.photo;
+  const sig=signaturePhoto(p.photo);
+  if(p.photoUrl&&p.photoSig===sig)return p.photoUrl;
+  if(stockagePhotosIndisponible||!supabaseClient.storage)return p.photo; // ancien mode : la photo reste dans la base
+  try{
+    const blob=await (await fetch(p.photo)).blob();
+    const propre=t=>String(t).replace(/[^a-zA-Z0-9_-]/g,"");
+    const chemin=maBoutique.id+"/"+propre(p.id)+"-"+propre(sig)+".jpg";
+    const {error}=await supabaseClient.storage.from(BUCKET_PHOTOS).upload(chemin,blob,{contentType:"image/jpeg",upsert:true,cacheControl:"31536000"});
+    if(error)throw error;
+    const {data}=supabaseClient.storage.from(BUCKET_PHOTOS).getPublicUrl(chemin);
+    const ancien=p.photoUrl;
+    p.photoUrl=data.publicUrl;p.photoSig=sig;
+    if(ancien&&cheminDepuisUrl(ancien)!==chemin)supprimerFichierPhoto(ancien);
+    return p.photoUrl;
+  }catch(e){
+    console.error("Photo :",e);
+    stockagePhotosIndisponible=true;
+    return p.photo;
+  }
+}
 async function envoyerProduit(existantId,donnees){
   const envoyer=pl=>existantId
     ?supabaseClient.from("produits").update(pl).eq("id",existantId)
@@ -1000,13 +1037,14 @@ async function supprimerProduitsEnLigne(){
   // Retire de Supabase tous les produits qui n'existent plus dans l'application
   // (y compris ceux supprimés avec l'ancienne version du code)
   if(!db.products.length){db.deletedProducts=[];return 0} // sécurité : téléphone vide = on ne supprime rien en ligne
-  const {data:enLigne,error}=await supabaseClient.from("produits").select("id,reference").eq("boutique_id",maBoutique.id);
+  const {data:enLigne,error}=await supabaseClient.from("produits").select("id,reference,photo").eq("boutique_id",maBoutique.id);
   if(error)throw error;
   const codes=new Set(db.products.map(p=>String(p.code).toLowerCase()));
   const aRetirer=(enLigne||[]).filter(p=>!codes.has(String(p.reference||"").toLowerCase()));
   let retires=0;
   for(const prod of aRetirer){
     const pid=String(prod.id);
+    supprimerFichierPhoto(prod.photo);
     try{
       const {data:vars,error:ev}=await supabaseClient.from("variantes").select("id").eq("produit_id",pid);
       if(ev)throw ev;
@@ -1043,13 +1081,14 @@ async function synchroniserTout(silencieux){
     for(const p of db.products){
       const {data:existant,error:rechercheErreur}=await supabaseClient.from("produits").select("id").eq("reference",p.code).eq("boutique_id",maBoutique.id).maybeSingle();
       if(rechercheErreur)throw rechercheErreur;
+      const urlPhoto=await televerserPhoto(p);
       let produitId;
       if(existant){
         produitId=String(existant.id);
-        await envoyerProduit(produitId,{nom:p.name,categorie:p.category,photo:p.photo||null});
+        await envoyerProduit(produitId,{nom:p.name,categorie:p.category,photo:urlPhoto||null});
       }else{
         produitId=String(p.id);
-        await envoyerProduit(null,{id:produitId,boutique_id:maBoutique.id,nom:p.name,reference:p.code,categorie:p.category,photo:p.photo||null});
+        await envoyerProduit(null,{id:produitId,boutique_id:maBoutique.id,nom:p.name,reference:p.code,categorie:p.category,photo:urlPhoto||null});
       }
       produitsSynchronises.push({produit:p,produitId});
     }
@@ -1267,6 +1306,7 @@ async function ouvrirEspace(){
   if(estAdmin)chargerAdmin(false);
   if(estCommercant){
     await verifierSauvegardeAuDemarrage();
+    if(produitADePhotoALourde())await synchroniserTout(true); // déplace les anciennes photos vers le stockage
     await actualiserTout(false);
   }
 }

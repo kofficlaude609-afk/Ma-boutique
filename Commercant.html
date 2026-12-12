@@ -67,6 +67,13 @@ hr{border:0;border-top:1px solid #e2e8f0;margin:14px 0}
 .tuile{position:relative;background:#fff;color:#172554;border-radius:16px;padding:14px 6px 12px;margin:0;font-size:12.5px;font-weight:bold;line-height:1.25;box-shadow:0 4px 14px #1e3a8a14;display:flex;flex-direction:column;align-items:center;gap:6px}
 .tuile i{font-style:normal;font-size:26px;width:46px;height:46px;border-radius:14px;display:grid;place-items:center;background:#eff6ff}
 .tuile:nth-child(2) i{background:#ecfdf5}.tuile:nth-child(3) i{background:#f5f3ff}.tuile:nth-child(4) i{background:#fff7ed}.tuile:nth-child(5) i{background:#fdf2f8}.tuile:nth-child(6) i{background:#f0f9ff}
+.bulle{max-width:82%;padding:8px 11px;border-radius:14px;font-size:14px;line-height:1.4;overflow-wrap:anywhere;white-space:pre-wrap}
+.bulle small{display:block;font-size:10px;opacity:.65;margin-top:3px}
+.bulle.moi{align-self:flex-end;background:#1d4ed8;color:#fff;border-bottom-right-radius:4px}
+.bulle.autre{align-self:flex-start;background:#fff;color:#172554;border-bottom-left-radius:4px;box-shadow:0 1px 4px #0f172a14}
+#threadMsgs{height:50vh;min-height:220px;overflow-y:auto;background:#f1f5f9;border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:7px}
+.convrow{display:flex;justify-content:space-between;align-items:center;gap:8px;border:1px solid #e2e8f0;border-radius:12px;padding:11px 12px;margin:8px 0;background:#fff;cursor:pointer}
+.convrow small{display:block;color:#64748b;margin-top:2px;font-size:12px}
 .tuile .badge{position:absolute;top:6px;right:8px;margin:0}
 .stat.c1{background:linear-gradient(135deg,#1d4ed8,#3b82f6)}.stat.c2{background:linear-gradient(135deg,#0d9488,#2dd4bf)}.stat.c3{background:linear-gradient(135deg,#6d28d9,#8b5cf6)}.stat.c4{background:linear-gradient(135deg,#ea580c,#fb923c)}
 .stat.c5{background:linear-gradient(135deg,#172554,#1e40af)}.stat.c6{background:linear-gradient(135deg,#be123c,#f43f5e)}.stat.c7{background:linear-gradient(135deg,#15803d,#4ade80)}.stat.c8{background:linear-gradient(135deg,#a16207,#eab308)}
@@ -92,6 +99,7 @@ nav .feuille button.active{background:#1d4ed8;color:#fff}
 <button data-page="clients">Clients</button>
 <button data-page="orders">Commandes<span class="badge" id="badgeCommandes"></span></button>
 <button data-page="sales">Enregistrer une vente</button>
+<button data-page="messages">Messages<span class="badge" id="badgeMessages"></span></button>
 <button data-page="payments">Paiements</button>
 <button data-page="expenses">Dépenses</button>
 <button data-page="history">Historique des ventes</button>
@@ -108,6 +116,7 @@ nav .feuille button.active{background:#1d4ed8;color:#fff}
 <button class="tuile" data-go="clients" type="button"><i>👥</i>Clients</button>
 <button class="tuile" data-go="orders" type="button"><i>📋</i>Commandes<span class="badge" id="badgeTuileCmd"></span></button>
 <button class="tuile" data-go="expenses" type="button"><i>💸</i>Dépenses et bénéfices</button>
+<button class="tuile" data-go="messages" type="button"><i>💬</i>Messages<span class="badge" id="badgeTuileMsg"></span></button>
 <button class="tuile" data-go="history" type="button"><i>🕘</i>Historique</button>
 </div>
 <h3>Votre boutique en un coup d'œil</h3>
@@ -206,6 +215,21 @@ nav .feuille button.active{background:#1d4ed8;color:#fff}
 <label>Montant reçu maintenant (FCFA)</label><input id="salePaid" type="number" min="0" value="0">
 <p class="muted" id="saleStockInfo">Choisissez un produit pour voir le stock disponible.</p>
 <button class="success full" onclick="saveSale()">Valider la vente et diminuer le stock</button>
+</div>
+</section>
+
+<section id="messages">
+<h2>Messages</h2>
+<div class="card" id="vueConversations">
+<div class="row" style="align-items:center"><div><p class="muted" style="margin:0">Discussions avec vos clients.</p></div><div style="flex:0 0 120px"><button class="primary full" type="button" onclick="chargerConversations(false)">Actualiser</button></div></div>
+<div id="listeConversations"><div class="empty">Aucune discussion pour le moment.</div></div>
+</div>
+<div class="card" id="vueThread" style="display:none">
+<button class="light smallbtn" type="button" onclick="fermerThread()">← Retour</button>
+<h3 id="threadTitre" style="margin-top:8px"></h3>
+<div id="threadMsgs"></div>
+<div class="row" style="align-items:flex-end;margin-top:8px"><div><textarea id="threadTexte" rows="2" maxlength="1000" placeholder="Votre réponse..."></textarea></div><div style="flex:0 0 90px"><button class="primary full" id="threadEnvoyer" type="button" onclick="envoyerReponse()">Envoyer</button></div></div>
+<p class="muted" id="threadEtat"></p>
 </div>
 </section>
 
@@ -335,6 +359,8 @@ function showPage(name){
   fermerPlus();
   if(name==="sales")updateSaleVariants();
   if(name==="orders"&&typeof chargerCommandesEnLigne==="function")chargerCommandesEnLigne(false);
+  if(name==="messages"&&typeof chargerConversations==="function")chargerConversations(false);
+  if(name!=="messages"&&typeof fermerThread==="function")fermerThread();
   if(name==="admin"&&typeof chargerAdmin==="function")chargerAdmin();
   if(name==="boutique"&&typeof remplirMaBoutique==="function")remplirMaBoutique();
   window.scrollTo({top:0,behavior:"smooth"});
@@ -655,6 +681,7 @@ let modeHorsLigne = false;
 let boutiquesAdmin = [];
 let signalementsAdmin = [];
 let avisAdmin = [];
+let nbAdminAttente = 0, nbMessagesNonLus = 0, conversationsBoutique = [], threadId = null, threadTimer = null, chargementConv = false;
 
 function champsBoutique(p){
   return `<label>Nom de la boutique *</label><input id="${p}Nom" maxlength="80" placeholder="Ex. Chez Awa Mode" required>
@@ -1212,6 +1239,7 @@ async function actualiserTout(silencieux){
     else if(await envoyerStocks()&&await recupererStocksSupabase())saveDB();
   }catch(e){console.error(e)}
   await chargerCommandesEnLigne(silencieux);
+  await chargerConversations(true);
 }
 setInterval(()=>{if(utilisateur&&!document.hidden)actualiserTout(true)},60000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&utilisateur)actualiserTout(true)});
@@ -1284,6 +1312,71 @@ async function rafraichirMaBoutique(){
   }
 }
 
+/* ================= MESSAGES (chat avec les clients) ================= */
+function majBadgePlus(){
+  const n=nbAdminAttente+nbMessagesNonLus;
+  const b=document.getElementById("badgePlus");if(b)b.textContent=n?String(n):"";
+}
+async function chargerConversations(silencieux){
+  const zone=document.getElementById("listeConversations");
+  if(!estCommercant||!maBoutique||chargementConv)return;
+  chargementConv=true;
+  try{
+    const {data,error}=await supabaseClient.from("conversations").select("*").eq("boutique_id",maBoutique.id).order("dernier_le",{ascending:false});
+    if(error)throw error;
+    const avant=nbMessagesNonLus;
+    conversationsBoutique=data||[];
+    nbMessagesNonLus=conversationsBoutique.reduce((s,c)=>s+Number(c.non_lu_boutique||0),0);
+    ["badgeMessages","badgeTuileMsg"].forEach(id=>{const x=document.getElementById(id);if(x)x.textContent=nbMessagesNonLus?String(nbMessagesNonLus):""});
+    majBadgePlus();
+    if(silencieux&&nbMessagesNonLus>avant&&navigator.vibrate)try{navigator.vibrate(200)}catch(e){}
+    afficherConversations();
+  }catch(e){
+    if(!silencieux&&zone)zone.innerHTML='<div class="empty">Impossible de charger les messages : '+esc(messageErreur(e))+'</div>';
+  }finally{chargementConv=false}
+}
+function afficherConversations(){
+  const zone=document.getElementById("listeConversations");if(!zone)return;
+  if(!conversationsBoutique.length){zone.innerHTML='<div class="empty">Aucune discussion pour le moment.</div>';return}
+  zone.innerHTML=conversationsBoutique.map(c=>`<div class="convrow" onclick="ouvrirThread('${esc(c.id)}')"><div><b>👤 ${esc(c.client_nom||"Client")}</b><small>${esc(c.dernier_message||"")}</small></div>${c.non_lu_boutique>0?`<span class="badge">${c.non_lu_boutique}</span>`:""}</div>`).join("");
+}
+function ouvrirThread(id){
+  const c=conversationsBoutique.find(x=>String(x.id)===String(id));if(!c)return;
+  threadId=id;
+  document.getElementById("threadTitre").textContent="👤 "+(c.client_nom||"Client");
+  document.getElementById("threadMsgs").innerHTML='<p class="muted">Chargement...</p>';
+  document.getElementById("threadTexte").value="";document.getElementById("threadEtat").textContent="";
+  document.getElementById("vueConversations").style.display="none";document.getElementById("vueThread").style.display="block";
+  chargerThread(true);
+  clearInterval(threadTimer);threadTimer=setInterval(()=>{if(!document.hidden&&threadId)chargerThread(false)},5000);
+}
+function fermerThread(){
+  threadId=null;clearInterval(threadTimer);
+  const a=document.getElementById("vueThread"),b=document.getElementById("vueConversations");
+  if(a)a.style.display="none";if(b)b.style.display="block";
+}
+async function chargerThread(descendre){
+  if(!threadId)return;
+  const id=threadId;
+  const {data,error}=await supabaseClient.from("messages").select("auteur,texte,cree_le").eq("conversation_id",id).order("cree_le",{ascending:true}).limit(300);
+  if(id!==threadId)return;
+  const box=document.getElementById("threadMsgs");
+  if(error){box.innerHTML='<p class="muted">Impossible de charger les messages.</p>';return}
+  const bas=descendre||box.scrollHeight-box.scrollTop-box.clientHeight<60;
+  box.innerHTML=(data&&data.length)?data.map(m=>`<div class="bulle ${m.auteur==="boutique"?"moi":"autre"}">${esc(m.texte)}<small>${new Date(m.cree_le).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})}</small></div>`).join(""):'<p class="muted">Pas encore de message.</p>';
+  if(bas)box.scrollTop=box.scrollHeight;
+  supabaseClient.rpc("marquer_lu",{p_conversation:id}).then(()=>chargerConversations(true));
+}
+async function envoyerReponse(){
+  const t=document.getElementById("threadTexte"),st=document.getElementById("threadEtat"),btn=document.getElementById("threadEnvoyer");
+  const texte=t.value.trim();if(!texte||!threadId)return;
+  btn.disabled=true;st.textContent="";
+  const {error}=await supabaseClient.rpc("envoyer_message",{p_conversation:threadId,p_texte:texte});
+  btn.disabled=false;
+  if(error){st.textContent=error.message||"Envoi impossible.";return}
+  t.value="";await chargerThread(true);
+}
+
 /* ================= ADMINISTRATION ================= */
 async function chargerAdmin(silencieux){
   if(!estAdmin||!supabaseClient)return;
@@ -1299,7 +1392,7 @@ async function chargerAdmin(silencieux){
   avisAdmin=ra.error?[]:(ra.data||[]);
   const n=boutiquesAdmin.filter(b=>b.statut==="en_attente").length+signalementsAdmin.filter(x=>!x.traite).length;
   document.getElementById("badgeAdmin").textContent=n?String(n):"";
-  document.getElementById("badgePlus").textContent=n?String(n):"";
+  nbAdminAttente=n;majBadgePlus();
   afficherAdmin();
   afficherSignalements();
   afficherAvis();
@@ -1442,129 +1535,4 @@ async function apresConnexion(user){
   }
   maBoutique=boutique;
   if(!boutique&&!estAdmin){voirVue("Boutique");return}
-  await ouvrirEspace();
-}
-function terminerSession(){
-  estCommercant=false;sauvegardeAutoActive=false;utilisateur=null;maBoutique=null;estAdmin=false;modeHorsLigne=false;
-  commandesEnLigne=[];boutiquesAdmin=[];vuAttente=null;
-  KEY=null;db=normalizeDB({});
-  resetProductForm();refreshAll();mettreAJourBadge();
-  document.getElementById("commandesEnLigne").innerHTML='<div class="empty">Connectez-vous pour voir les commandes en ligne.</div>';
-  document.getElementById("banniereBoutique").innerHTML="";
-  document.getElementById("navAdmin").style.display="none";
-  document.getElementById("sousTitre").textContent="Gestion simple de votre activité";
-  setEtatSauvegarde("Sauvegarde en ligne : connectez-vous.");
-  setEtatSynchro("");
-}
-async function seDeconnecter(){
-  try{if(supabaseClient)await supabaseClient.auth.signOut()}catch(e){}
-  try{localStorage.removeItem(CLE_SESSION_LOCALE)}catch(e){}
-  terminerSession();
-  voirVue("Connexion");
-  showPage("dashboard");
-}
-
-document.getElementById("boutonDeconnexion").onclick=()=>{if(confirm("Se déconnecter ?"))seDeconnecter()};
-document.getElementById("deconnexionAcces").onclick=seDeconnecter;
-document.getElementById("versInscription").onclick=()=>voirVue("Inscription");
-document.getElementById("versConnexion").onclick=()=>voirVue("Connexion");
-document.getElementById("versOubli").onclick=e=>{e.preventDefault();oEmail.value=cEmail.value;voirVue("Oubli")};
-document.getElementById("oRetour").onclick=()=>voirVue("Connexion");
-document.getElementById("vueOubli").onsubmit=async e=>{
-  e.preventDefault();
-  const msg=document.getElementById("oMessage");
-  if(!supabaseClient){msg.textContent=MSG_HORS_LIGNE;return}
-  msg.textContent="Envoi en cours...";
-  const retour=location.origin+location.pathname;
-  const {error}=await supabaseClient.auth.resetPasswordForEmail(oEmail.value.trim(),{redirectTo:retour});
-  msg.textContent=error?messageErreur(error):"Si cette adresse est enregistrée, un message vient d'être envoyé. Ouvrez-le et appuyez sur le lien. Pensez à regarder dans les courriers indésirables (spam).";
-};
-document.getElementById("vueNouveauMdp").onsubmit=async e=>{
-  e.preventDefault();
-  const msg=document.getElementById("nMessage");
-  if(nMdp.value.length<6){msg.textContent="6 caractères minimum.";return}
-  msg.textContent="Enregistrement...";
-  const {data,error}=await supabaseClient.auth.updateUser({password:nMdp.value});
-  if(error){msg.textContent=messageErreur(error);return}
-  nMdp.value="";
-  try{history.replaceState(null,"",location.pathname)}catch(err){}
-  alert("Mot de passe modifié !");
-  await apresConnexion(data.user);
-};
-boutonSynchroniser.onclick=()=>synchroniserTout(false);
-
-document.getElementById("vueConnexion").onsubmit=async e=>{
-  e.preventDefault();
-  const msg=document.getElementById("cMessage");
-  if(!supabaseClient){msg.textContent=MSG_HORS_LIGNE;return}
-  msg.textContent="Connexion en cours...";
-  const {data,error}=await supabaseClient.auth.signInWithPassword({email:cEmail.value.trim(),password:cMdp.value});
-  if(error){msg.textContent=messageErreur(error);return}
-  cMdp.value="";msg.textContent="";
-  await apresConnexion(data.user);
-};
-document.getElementById("vueInscription").onsubmit=async e=>{
-  e.preventDefault();
-  const msg=document.getElementById("iMessage");
-  if(!supabaseClient){msg.textContent=MSG_HORS_LIGNE;return}
-  let infos;
-  try{infos=lireChampsBoutique("i")}catch(err){msg.textContent=err.message;return}
-  const email=iEmail.value.trim();
-  msg.textContent="Création du compte...";
-  const {data,error}=await supabaseClient.auth.signUp({email,password:iMdp.value});
-  if(error){msg.textContent=messageErreur(error);return}
-  if(data.user&&Array.isArray(data.user.identities)&&data.user.identities.length===0){
-    msg.textContent="Cette adresse e-mail est déjà utilisée. Connectez-vous.";return;
-  }
-  ecrireJSON(CLE_INSCRIPTION,{email,infos}); // conservé jusqu'à la création de la boutique
-  iMdp.value="";
-  if(data.session){await apresConnexion(data.user);return}
-  voirVue("Connexion");
-  cEmail.value=email;
-  document.getElementById("cMessage").textContent="Compte créé ! Ouvrez le message de confirmation envoyé à votre adresse e-mail, puis connectez-vous ici : votre boutique sera créée automatiquement.";
-};
-document.getElementById("vueBoutique").onsubmit=async e=>{
-  e.preventDefault();
-  const msg=document.getElementById("bMessage");
-  try{
-    const infos=lireChampsBoutique("b");
-    msg.textContent="Création...";
-    maBoutique=await creerBoutique(infos);
-    msg.textContent="";
-    await ouvrirEspace();
-  }catch(err){msg.textContent=messageErreur(err)}
-};
-
-async function demarrerApplication(){
-  voirVue("Chargement");
-  if(!supabaseClient){
-    const loc=lireSessionLocale();
-    if(loc)return demarrerHorsLigne(loc);
-    voirVue("Connexion");document.getElementById("cMessage").textContent=MSG_HORS_LIGNE;return;
-  }
-  try{
-    let {data,error}=await supabaseClient.auth.getSession();
-    if(error)throw error;
-    if(RETOUR_RECUPERATION&&data.session){voirVue("NouveauMdp");return}
-    if(!data.session){
-      voirVue("Connexion");
-      if(RETOUR_ERREUR||RETOUR_RECUPERATION){
-        document.getElementById("cMessage").textContent="Ce lien n'est plus valable (il expire vite). Cliquez sur « Mot de passe oublié » pour en recevoir un nouveau.";
-        try{history.replaceState(null,"",location.pathname)}catch(err){}
-      }
-      return;
-    }
-    let user=data.session.user;
-    // Rafraîchit le jeton pour prendre en compte un changement de rôle (ex. administrateur)
-    try{const r=await supabaseClient.auth.refreshSession();if(r.data&&r.data.session)user=r.data.session.user}catch(e){}
-    await apresConnexion(user);
-  }catch(e){
-    const loc=lireSessionLocale();
-    if(loc)return demarrerHorsLigne(loc);
-    voirVue("Connexion");
-  }
-}
-demarrerApplication();
-</script>
-</body>
-</html>
+  await ouvrirEspac

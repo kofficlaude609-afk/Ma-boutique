@@ -148,7 +148,7 @@ button{cursor:pointer}
   <h3>Mode de paiement</h3>
   <label class="choice"><input type="radio" name="payment" value="livraison" checked><span>Paiement à la livraison</span></label>
   <label class="choice"><input type="radio" name="payment" value="retrait"><span>Paiement au retrait en boutique</span></label>
-  <div class="notice">Les frais de livraison seront confirmés par chaque commerçant.</div>
+  <div class="notice">Les frais de livraison sont fixés par chaque boutique. Si un montant est « à confirmer », le commerçant vous le communiquera avant l'envoi.</div>
   <h3>Récapitulatif</h3><div class="summary" id="checkoutSummary"></div>
   <button class="primary" type="submit">Préparer ma commande</button>
  </form>
@@ -263,7 +263,7 @@ async function lireTout(table,colonnes){
 async function synchroniserProduits(){
  try{
   if(!supabaseClient) throw new Error("Pas de connexion");
-  const boutiquesDistantes=await lireTout("boutiques","id, nom, ville, whatsapp, description, statut");
+  const boutiquesDistantes=await lireTout("boutiques","id, nom, ville, whatsapp, description, statut, frais_livraison");
   const actives=boutiquesDistantes.filter(b=>b.statut==="validee");
   const parId=new Map(actives.map(b=>[String(b.id),b]));
   const produitsDistants=(await lireTout("produits","*")).filter(p=>parId.has(String(p.boutique_id)));
@@ -281,7 +281,7 @@ async function synchroniserProduits(){
    variants:variantesParProduit.get(String(p.id))||[]
   }));
   products=produitsEnLigne;
-  boutiques=actives.map(b=>({id:b.id,nom:b.nom,ville:b.ville,whatsapp:b.whatsapp,description:b.description}))
+  boutiques=actives.map(b=>({id:b.id,nom:b.nom,ville:b.ville,whatsapp:b.whatsapp,description:b.description,frais:b.frais_livraison==null?null:Number(b.frais_livraison)}))
    .sort((x,y)=>String(x.nom).localeCompare(String(y.nom),"fr"));
   saveCache();
   refreshCartPrices();
@@ -315,6 +315,7 @@ function renderShopBanner(){
  el.innerHTML=`<div class="shop-banner"><h4>🏪 ${escapeHTML(b.nom)}</h4>
   ${b.ville?`<div class="stock">📍 ${escapeHTML(b.ville)}</div>`:""}
   ${b.description?`<div>${escapeHTML(b.description)}</div>`:""}
+  <div class="stock">🚚 Livraison à domicile : ${b.frais==null?"frais à confirmer":(b.frais>0?money(b.frais):"gratuite")}</div>
   <div class="actions">${wa?`<a href="https://wa.me/${escapeHTML(wa)}" target="_blank" rel="noopener">Contacter sur WhatsApp</a>`:""}<button type="button" id="allShops">Voir toutes les boutiques</button></div></div>`;
 }
 document.getElementById("shops").addEventListener("click",e=>{
@@ -507,11 +508,22 @@ function shopsInCart(){
  cart.forEach(item=>{const p=products.find(x=>String(x.id)===String(item.productId));if(p)ids.add(String(p.boutiqueId));});
  return ids.size;
 }
+function deliveryInfo(){
+ /* Frais de livraison : un tarif par boutique, seulement pour la livraison à domicile */
+ const home=(document.querySelector('input[name="delivery"]:checked')||{}).value!=="retrait";
+ const ids=new Set();
+ cart.forEach(item=>{const p=products.find(x=>String(x.id)===String(item.productId));if(p)ids.add(String(p.boutiqueId));});
+ let known=0,unknown=0;
+ if(home)ids.forEach(id=>{const b=boutiques.find(x=>String(x.id)===id);if(!b||b.frais==null)unknown++;else known+=b.frais;});
+ return {home,known,unknown};
+}
 function updateSummary(){
- const n=shopsInCart();
+ const n=shopsInCart(),d=deliveryInfo(),prod=calculateTotal();
+ let livraison=!d.home?"retrait en boutique (aucun frais)":(d.unknown?(d.known?money(d.known)+" + "+d.unknown+" à confirmer":"à confirmer"):(d.known?money(d.known):"gratuite"));
+ let total=!d.unknown?"<strong>"+money(prod+d.known)+"</strong>":"<strong>"+money(prod+d.known)+"</strong> + livraison à confirmer";
  document.getElementById("checkoutSummary").innerHTML="Nombre d'articles : "+cart.reduce((s,i)=>s+i.quantity,0)+
   (n>1?"<br>Boutiques : <strong>"+n+"</strong> (une commande séparée par boutique)":"")+
-  "<br>Montant des produits : <strong>"+money(calculateTotal())+"</strong><br>Livraison : à confirmer<br>Total définitif : à confirmer";
+  "<br>Montant des produits : <strong>"+money(prod)+"</strong><br>Livraison : "+livraison+"<br>Total : "+total;
 }
 function openCheckout(){
  refreshCartPrices();
@@ -535,6 +547,7 @@ function applyDelivery(delivery){
  setRadio("payment",home?"livraison":"retrait");
  document.getElementById("addressGroup").style.display=home?"block":"none";
  document.getElementById("customerAddress").required=home;
+ if(document.getElementById("checkoutModal").style.display==="block")updateSummary();
 }
 document.querySelectorAll('input[name="delivery"]').forEach(input=>input.addEventListener("change",function(){
  applyDelivery(this.value);

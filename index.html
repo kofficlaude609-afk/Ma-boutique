@@ -163,6 +163,21 @@ button{cursor:pointer}
  <div id="legalBody"></div>
 </div></div>
 
+<div id="reviewModal" class="modal"><div class="modal-content">
+ <button class="close" id="closeReview" aria-label="Fermer">×</button><div style="clear:both"></div>
+ <h2>Avis des clients</h2>
+ <p class="modal-intro" id="reviewShop"></p>
+ <div id="reviewList"></div>
+ <div id="reviewForm" style="border-top:1px solid var(--line);margin-top:14px;padding-top:6px">
+  <label class="modal-label">Votre note</label>
+  <div id="stars" style="font-size:34px;letter-spacing:4px;cursor:pointer;user-select:none"></div>
+  <label class="modal-label" for="reviewText">Votre commentaire (facultatif)</label>
+  <textarea id="reviewText" maxlength="400" rows="3" style="width:100%;box-sizing:border-box"></textarea>
+  <button class="primary" id="sendReview" type="button">Envoyer mon avis</button>
+  <p class="modal-intro" id="reviewState"></p>
+ </div>
+</div></div>
+
 <div id="reportModal" class="modal"><div class="modal-content">
  <button class="close" id="closeReport" aria-label="Fermer">×</button><div style="clear:both"></div>
  <h2>Signaler une boutique</h2>
@@ -315,6 +330,7 @@ let products=loadProducts();
 let cart=loadCart();
 let selectedCategory="Toutes";
 let selectedProduct=null;
+let notesBoutiques={};
 let currentVariants=[];
 let selectedVariantIndex=0;
 
@@ -392,6 +408,11 @@ async function synchroniserProduits(){
   products=produitsEnLigne;
   boutiques=actives.map(b=>({id:b.id,nom:b.nom,ville:b.ville,whatsapp:b.whatsapp,description:b.description,frais:b.frais_livraison==null?null:Number(b.frais_livraison)}))
    .sort((x,y)=>String(x.nom).localeCompare(String(y.nom),"fr"));
+  try{
+   const rn=await supabaseClient.from("boutiques_notes").select("boutique_id,moyenne,nb");
+   notesBoutiques={};
+   if(!rn.error)(rn.data||[]).forEach(n=>{notesBoutiques[String(n.boutique_id)]={moy:Number(n.moyenne),nb:Number(n.nb)}});
+  }catch(e){notesBoutiques={};}
   saveCache();
   refreshCartPrices();
   renderAll();renderCartCount();
@@ -413,7 +434,7 @@ function renderShops(){
  document.getElementById("shopCount").textContent=boutiques.length?boutiques.length+" boutique(s)":"";
  if(!boutiques.length){el.innerHTML='<div class="empty" style="width:100%"><div class="empty-icon">🏪</div>Aucune boutique pour le moment.</div>';renderShopBanner();return;}
  el.innerHTML=`<button class="shop ${selectedShop?'':'active'}" data-shop-id=""><b>Toutes les boutiques</b><small>${products.filter(p=>getStock(p)>0).length} produit(s)</small></button>`+
-  boutiques.map(b=>`<button class="shop ${String(selectedShop)===String(b.id)?'active':''}" data-shop-id="${escapeHTML(b.id)}"><b>🏪 ${escapeHTML(b.nom)}</b><small>${escapeHTML(b.ville||"")}${b.ville?" · ":""}${shopStock(b.id)} produit(s)</small></button>`).join("");
+  boutiques.map(b=>`<button class="shop ${String(selectedShop)===String(b.id)?'active':''}" data-shop-id="${escapeHTML(b.id)}"><b>🏪 ${escapeHTML(b.nom)}</b><small>${escapeHTML(b.ville||"")}${b.ville?" · ":""}${shopStock(b.id)} produit(s)${notesBoutiques[String(b.id)]?" · ⭐ "+notesBoutiques[String(b.id)].moy:""}</small></button>`).join("");
  renderShopBanner();
 }
 function renderShopBanner(){
@@ -424,8 +445,9 @@ function renderShopBanner(){
  el.innerHTML=`<div class="shop-banner"><h4>🏪 ${escapeHTML(b.nom)}</h4>
   ${b.ville?`<div class="stock">📍 ${escapeHTML(b.ville)}</div>`:""}
   ${b.description?`<div>${escapeHTML(b.description)}</div>`:""}
+  <div class="stock">${notesBoutiques[String(b.id)]?"⭐ "+notesBoutiques[String(b.id)].moy+"/5 ("+notesBoutiques[String(b.id)].nb+" avis)":"⭐ Pas encore d'avis"}</div>
   <div class="stock">🚚 Livraison à domicile : ${b.frais==null?"frais à confirmer":(b.frais>0?money(b.frais):"gratuite")}</div>
-  <div class="actions">${wa?`<a href="https://wa.me/${escapeHTML(wa)}" target="_blank" rel="noopener">Contacter sur WhatsApp</a>`:""}<button type="button" id="allShops">Voir toutes les boutiques</button><button type="button" id="reportShopBtn" data-report="${escapeHTML(b.id)}">🚩 Signaler cette boutique</button></div></div>`;
+  <div class="actions">${wa?`<a href="https://wa.me/${escapeHTML(wa)}" target="_blank" rel="noopener">Contacter sur WhatsApp</a>`:""}<button type="button" id="allShops">Voir toutes les boutiques</button><button type="button" id="reviewsBtn" data-reviews="${escapeHTML(b.id)}">⭐ Avis</button><button type="button" id="reportShopBtn" data-report="${escapeHTML(b.id)}">🚩 Signaler cette boutique</button></div></div>`;
 }
 document.getElementById("shops").addEventListener("click",e=>{
  const button=e.target.closest("[data-shop-id]");if(!button)return;
@@ -433,6 +455,7 @@ document.getElementById("shops").addEventListener("click",e=>{
  renderAll();
 });
 document.getElementById("shopBanner").addEventListener("click",e=>{
+ const rv=e.target.closest("[data-reviews]");if(rv){openReviews(rv.dataset.reviews);return;}
  const r=e.target.closest("[data-report]");if(r){openReport(r.dataset.report);return;}
  if(e.target.closest("#allShops")){selectedShop=null;renderAll();}
 });
@@ -506,7 +529,7 @@ function renderProducts(){
  document.getElementById("detailPhoto").innerHTML=photoHTML(selectedProduct);
  document.getElementById("detailName").textContent=selectedProduct.name||"Produit";
  document.getElementById("detailCategory").textContent="Catégorie : "+(selectedProduct.category||"Autre");
- document.getElementById("detailShop").textContent=selectedProduct.boutiqueNom?"🏪 Vendu par "+selectedProduct.boutiqueNom:"";
+ {const nt=notesBoutiques[String(selectedProduct.boutiqueId)];document.getElementById("detailShop").textContent=selectedProduct.boutiqueNom?"🏪 Vendu par "+selectedProduct.boutiqueNom+(nt?" · ⭐ "+nt.moy+" ("+nt.nb+" avis)":""):"";}
  currentVariants=Array.isArray(selectedProduct.variants)?selectedProduct.variants.filter(v=>Number(v.stock||0)>0):[];
  selectedVariantIndex=0;
  let choices=document.getElementById("variantChoices");
@@ -633,6 +656,37 @@ document.getElementById("closeProduct").addEventListener("click",closeProduct);
 document.getElementById("cartTop").addEventListener("click",()=>document.getElementById("openCart").click());
 document.getElementById("tabHome").addEventListener("click",()=>window.scrollTo({top:0,behavior:"smooth"}));
 document.getElementById("reportFromProduct").addEventListener("click",()=>{if(selectedProduct&&selectedProduct.boutiqueId)openReport(selectedProduct.boutiqueId);});
+
+/* ===== Avis et notes ===== */
+let reviewShopId=null,reviewNote=0;
+function drawStars(){document.getElementById("stars").innerHTML=[1,2,3,4,5].map(i=>`<span data-star="${i}" style="color:${i<=reviewNote?"#f59e0b":"#cbd5e1"}">★</span>`).join("");}
+async function openReviews(id){
+ const b=boutiques.find(x=>String(x.id)===String(id));if(!b)return;
+ reviewShopId=b.id;reviewNote=0;drawStars();
+ document.getElementById("reviewShop").textContent="Boutique : "+b.nom;
+ document.getElementById("reviewText").value="";document.getElementById("reviewState").textContent="";
+ document.getElementById("sendReview").disabled=false;
+ document.getElementById("reviewList").innerHTML='<p class="msg">Chargement...</p>';
+ document.getElementById("productModal").style.display="none";
+ document.getElementById("reviewModal").style.display="block";
+ const {data,error}=await supabaseClient.from("avis_publics").select("nom,note,commentaire,cree_le").eq("boutique_id",b.id).order("cree_le",{ascending:false}).limit(30);
+ const el=document.getElementById("reviewList");
+ if(error){el.innerHTML='<p class="msg">Impossible de charger les avis.</p>';return;}
+ el.innerHTML=(data&&data.length)?data.map(a=>`<div class="order"><b>${"★".repeat(a.note)}${"☆".repeat(5-a.note)}</b> <span class="msg">${escapeHTML(a.nom||"Client")} · ${new Date(a.cree_le).toLocaleDateString("fr-FR")}</span>${a.commentaire?`<p>${escapeHTML(a.commentaire)}</p>`:""}</div>`).join(""):'<p class="msg">Aucun avis pour le moment. Soyez le premier après votre commande !</p>';
+}
+document.getElementById("stars").addEventListener("click",e=>{const st=e.target.closest("[data-star]");if(st){reviewNote=Number(st.dataset.star);drawStars();}});
+document.getElementById("closeReview").addEventListener("click",()=>{document.getElementById("reviewModal").style.display="none";});
+document.getElementById("sendReview").addEventListener("click",async()=>{
+ const state=document.getElementById("reviewState"),btn=document.getElementById("sendReview");
+ if(!utilisateur){state.textContent="Connectez-vous (bouton « Mon compte » en bas) pour donner votre avis.";return;}
+ if(!reviewNote){state.textContent="Choisissez une note de 1 à 5 étoiles.";return;}
+ btn.disabled=true;state.textContent="Envoi...";
+ const {error}=await supabaseClient.rpc("donner_avis",{p_boutique:reviewShopId,p_note:reviewNote,p_commentaire:document.getElementById("reviewText").value});
+ if(error){state.textContent=error.message||"Impossible d'envoyer.";btn.disabled=false;return;}
+ state.textContent="✅ Merci pour votre avis !";
+ const keep=reviewShopId;await synchroniserProduits();openReviewsKeepForm(keep);
+});
+async function openReviewsKeepForm(id){const st=document.getElementById("reviewState").textContent;await openReviews(id);document.getElementById("reviewState").textContent=st;document.getElementById("sendReview").disabled=true;}
 
 /* ===== Conditions, confidentialité, signalement ===== */
 const TEXTE_CGU=`<h2>Conditions d'utilisation</h2>
@@ -1087,4 +1141,4 @@ setInterval(()=>{if(!document.hidden)synchroniserProduits();},60000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)synchroniserProduits();});
 </script>
 </body>
-</html>⁰
+</html>

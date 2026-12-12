@@ -89,6 +89,10 @@ button{cursor:pointer}
 .shop-banner a,.shop-banner button{flex:1;min-width:130px;text-align:center;text-decoration:none;padding:10px;border-radius:9px;border:0;font-size:13px;font-weight:bold}
 .shop-banner a{background:#16a34a;color:white}.shop-banner button{background:#e2e8f0;color:var(--navy)}
 .shop-tag{font-size:12px;color:var(--muted);margin-top:6px;line-height:1.4}
+.photo{position:relative}
+.heart{position:absolute;top:6px;right:6px;width:36px;height:36px;border-radius:50%;border:0;background:#ffffffe6;font-size:19px;line-height:1;display:grid;place-items:center;padding:0;box-shadow:0 2px 6px #0f172a22}
+.category.fav.active{background:#e11d48;border-color:#e11d48}
+.wa-btn{display:block;text-align:center;text-decoration:none;background:#16a34a;color:white;font-weight:bold;font-size:14px;padding:13px;border-radius:11px;margin:9px 0;line-height:1.35}
 .link{background:none;border:0;color:var(--blue);font-size:14px;padding:6px 0;text-decoration:underline}
 .msg{font-size:13px;color:var(--muted);line-height:1.5;margin:8px 0}
 .order{border:1px solid var(--line);border-radius:12px;padding:12px;margin:10px 0;background:#fff;font-size:14px;line-height:1.5}
@@ -136,6 +140,7 @@ button{cursor:pointer}
  <div class="variant-stock" id="detailStock"></div>
  <label class="modal-label" for="quantity">Quantité</label><input id="quantity" type="number" min="1" value="1">
  <button class="primary" id="addToCart">Ajouter au panier 🛒</button>
+ <button class="secondary" id="favBtn" type="button">🤍 Ajouter aux favoris</button>
 </div></div>
 
 <div id="accountModal" class="modal"><div class="modal-content">
@@ -220,6 +225,7 @@ button{cursor:pointer}
  </form>
  <div id="orderResult" style="display:none">
   <div class="notice" id="orderMessage"></div>
+  <div id="waButtons"></div>
   <button class="primary" id="finishOrder">Terminer</button>
  </div>
 </div></div>
@@ -239,6 +245,9 @@ let commandeEnvoyee = false;
 
 let boutiques=[];
 let selectedShop=null;
+const FAV_KEY="assistante_client_favoris_v1";
+let showFavs=false;
+let favoris=new Set((function(){try{const v=JSON.parse(localStorage.getItem(FAV_KEY));return Array.isArray(v)?v.map(String):[];}catch(e){return [];}})());
 function loadCache(){
  try{
   let c=JSON.parse(localStorage.getItem(CACHE_KEY))||{};
@@ -416,11 +425,12 @@ function refreshCartPrices(){
 function renderCategories(){
  let categories=["Toutes",...new Set(products.map(p=>p.category).filter(Boolean))];
  if(!categories.includes(selectedCategory)) selectedCategory="Toutes";
- document.getElementById("categories").innerHTML=categories.map(category=>`
+ document.getElementById("categories").innerHTML=`<button class="category fav ${showFavs?'active':''}" data-favs="1">❤️ Mes favoris (${favoris.size})</button>`+categories.map(category=>`
   <button class="category ${selectedCategory===category?'active':''}" data-category="${escapeHTML(category)}">${escapeHTML(category)}</button>
  `).join("");
 }
 document.getElementById("categories").addEventListener("click",e=>{
+ if(e.target.closest("[data-favs]")){showFavs=!showFavs;renderCategories();renderProducts();return;}
  let button=e.target.closest("[data-category]");if(!button)return;
  selectedCategory=button.dataset.category;renderCategories();renderProducts();
 });
@@ -428,17 +438,17 @@ function renderProducts(){
  let search=document.getElementById("search").value.trim().toLowerCase();
  let filtered=products.filter(p=>{
   let matches=String(p.name||"").toLowerCase().includes(search)||String(p.code||"").toLowerCase().includes(search);
-  return matches&&(selectedCategory==="Toutes"||p.category===selectedCategory)&&(!selectedShop||String(p.boutiqueId)===String(selectedShop))&&getStock(p)>0;
+  return matches&&(selectedCategory==="Toutes"||p.category===selectedCategory)&&(!selectedShop||String(p.boutiqueId)===String(selectedShop))&&(!showFavs||favoris.has(String(p.id)))&&getStock(p)>0;
  });
  document.getElementById("productCount").textContent=filtered.length+" produit(s)";
  let container=document.getElementById("products");
  if(!filtered.length){
-  container.innerHTML=`<div class="empty" style="grid-column:1/-1"><div class="empty-icon">🔎</div>Aucun produit disponible pour cette recherche.</div>`;
+  container.innerHTML=showFavs&&!favoris.size?`<div class="empty" style="grid-column:1/-1"><div class="empty-icon">🤍</div>Vous n'avez pas encore de favoris. Appuyez sur le cœur d'un produit pour le garder ici.</div>`:`<div class="empty" style="grid-column:1/-1"><div class="empty-icon">🔎</div>Aucun produit disponible pour cette recherche.</div>`;
   return;
  }
  container.innerHTML=filtered.map(p=>`
   <div class="card" data-product-id="${escapeHTML(p.id)}" role="button" tabindex="0">
-   <div class="photo">${photoHTML(p)}</div><h4>${escapeHTML(p.name||"Produit")}</h4>
+   <div class="photo">${photoHTML(p)}<button type="button" class="heart" data-heart="${escapeHTML(p.id)}" aria-label="Favori">${favoris.has(String(p.id))?"❤️":"🤍"}</button></div><h4>${escapeHTML(p.name||"Produit")}</h4>
    <div class="price">${getPrice(p)}</div><div class="stock">Stock disponible : ${getStock(p)}</div>
    <div class="stock">${escapeHTML(p.category||"Autre catégorie")}</div>${p.boutiqueNom?`<div class="shop-tag">🏪 ${escapeHTML(p.boutiqueNom)}</div>`:""}<div class="view-link">Voir le produit →</div>
   </div>
@@ -470,6 +480,7 @@ function renderProducts(){
  }
  document.getElementById("quantity").value=1;
  document.getElementById("quantity").max=currentVariants.length?currentVariants[0].stock:getStock(selectedProduct);
+ majBoutonFavori();
  document.getElementById("productModal").style.display="block";
 }
 function showVariant(index){
@@ -491,10 +502,13 @@ document.getElementById("variantChoices").addEventListener("click",e=>{
  showVariant(Number(button.dataset.variantIndex));
 });
 document.getElementById("products").addEventListener("click",e=>{
+ let heart=e.target.closest("[data-heart]");
+ if(heart){e.stopPropagation();basculerFavori(heart.dataset.heart);return;}
  let card=e.target.closest("[data-product-id]");if(card)openProduct(card.dataset.productId);
 });
 document.getElementById("products").addEventListener("keydown",e=>{
  if(e.key!=="Enter"&&e.key!==" ")return;
+ if(e.target.closest("[data-heart]"))return;
  let card=e.target.closest("[data-product-id]");if(card){e.preventDefault();openProduct(card.dataset.productId);}
 });
 document.getElementById("addToCart").addEventListener("click",()=>{
@@ -569,6 +583,36 @@ document.getElementById("continueShopping").addEventListener("click",()=>{docume
 document.getElementById("closeProduct").addEventListener("click",closeProduct);
 document.getElementById("search").addEventListener("input",renderProducts);
 
+function buildRecap(){
+ /* Panier regroupé par boutique : produits, quantités et prix du moment */
+ const parBoutique=new Map();
+ cart.forEach(item=>{
+  const p=products.find(x=>String(x.id)===String(item.productId));if(!p)return;
+  const v=findVariant(p,item);
+  const k=String(p.boutiqueId);
+  if(!parBoutique.has(k))parBoutique.set(k,{boutiqueId:k,lignes:[],produits:0});
+  const g=parBoutique.get(k),sous=Number(item.price)*Number(item.quantity);
+  g.lignes.push({nom:p.name||"Produit",variante:v?[v.size,v.color].filter(Boolean).join(" / "):"",qte:Number(item.quantity),sous});
+  g.produits+=sous;
+ });
+ return [...parBoutique.values()];
+}
+function renderWaButtons(recap,customer,delivery){
+ const zone=document.getElementById("waButtons");if(!zone)return;
+ zone.innerHTML=recap.map(g=>{
+  const b=boutiques.find(x=>String(x.id)===g.boutiqueId)||{};
+  const num=waNumero(b.whatsapp);if(!num)return "";
+  const domicile=delivery==="domicile";
+  let liv=!domicile?"retrait en boutique":(b.frais==null?"à domicile (frais à confirmer)":(b.frais>0?"à domicile ("+money(b.frais)+")":"à domicile (gratuite)"));
+  const total=g.produits+(domicile&&b.frais>0?b.frais:0);
+  const lignes=g.lignes.map(l=>"• "+l.nom+(l.variante?" ("+l.variante+")":"")+" × "+l.qte+" = "+money(l.sous)).join("\n");
+  const msg="Bonjour "+(b.nom||"")+", je viens de passer une commande sur Ma Boutique :\n"+lignes+
+   "\nProduits : "+money(g.produits)+"\nLivraison : "+liv+"\nTotal : "+money(total)+(domicile&&b.frais==null?" + livraison":"")+
+   "\n\nNom : "+customer.name+"\nTéléphone : "+customer.phone+"\nVille : "+customer.city+(domicile&&customer.address?"\nAdresse : "+customer.address:"")+
+   "\n\nMerci de confirmer ma commande.";
+  return `<a class="wa-btn" target="_blank" rel="noopener" href="https://wa.me/${escapeHTML(num)}?text=${encodeURIComponent(msg)}">📲 Prévenir ${escapeHTML(b.nom||"la boutique")} sur WhatsApp<br><small style="font-weight:normal">Le commerçant sera averti tout de suite</small></a>`;
+ }).join("");
+}
 function shopsInCart(){
  const ids=new Set();
  cart.forEach(item=>{const p=products.find(x=>String(x.id)===String(item.productId));if(p)ids.add(String(p.boutiqueId));});
@@ -653,6 +697,7 @@ document.getElementById("checkoutForm").addEventListener("submit",async e=>{
    if(Number(variant.stock)<Number(item.quantity))throw new Error("Le stock d'un produit a changé. Vérifiez votre panier.");
    articles.push({variante_id:String(variant.id),quantite:Number(item.quantity)});
   }
+  let recap=buildRecap();
   let delivery=document.querySelector('input[name="delivery"]:checked').value;
   let payment=delivery==="domicile"?"livraison":"retrait";
   let customer={
@@ -675,10 +720,11 @@ document.getElementById("checkoutForm").addEventListener("submit",async e=>{
   });
   if(error)throw error;
   commandeEnvoyee=true;
+  renderWaButtons(recap,customer,delivery);
   clearDrafts();
   synchroniserProduits();
   if(utilisateur)chargerMesCommandes();
-  document.getElementById("orderMessage").textContent="Votre commande a bien été transmise"+(shopsSent>1?" ("+shopsSent+" boutiques : une commande par boutique)":" au commerçant")+". "+(utilisateur?"Suivez son état dans « Mon compte ». ":"Astuce : créez un compte pour suivre vos commandes. ")+"Vous pouvez maintenant terminer.";
+  document.getElementById("orderMessage").textContent="Votre commande a bien été transmise"+(shopsSent>1?" ("+shopsSent+" boutiques : une commande par boutique)":" au commerçant")+". Pour que le commerçant la voie vite, envoyez-lui un message WhatsApp ci-dessous. "+(utilisateur?"Suivez son état dans « Mon compte ». ":"Astuce : créez un compte pour suivre vos commandes. ")+"Vous pouvez maintenant terminer.";
   document.getElementById("orderMessage").style.background="#dcfce7";
   document.getElementById("orderMessage").style.color="#166534";
   document.getElementById("finishOrder").textContent="Terminer";
@@ -738,6 +784,43 @@ window.addEventListener("storage",e=>{
 window.addEventListener("focus",synchroniserProduits);
 applyDelivery("domicile");
 renderAll();renderCartCount();
+/* ===== FAVORIS ===== */
+function sauverFavoris(){try{localStorage.setItem(FAV_KEY,JSON.stringify([...favoris]));}catch(e){}}
+function majBoutonFavori(){
+ const b=document.getElementById("favBtn");if(!b||!selectedProduct)return;
+ b.textContent=favoris.has(String(selectedProduct.id))?"❤️ Dans mes favoris (retirer)":"🤍 Ajouter aux favoris";
+}
+async function basculerFavori(id){
+ id=String(id);
+ const ajout=!favoris.has(id);
+ if(ajout)favoris.add(id);else favoris.delete(id);
+ sauverFavoris();renderCategories();renderProducts();majBoutonFavori();
+ if(utilisateur&&supabaseClient){
+  try{
+   if(ajout)await supabaseClient.from("favoris").insert({client_id:utilisateur.id,produit_id:id});
+   else await supabaseClient.from("favoris").delete().eq("client_id",utilisateur.id).eq("produit_id",id);
+  }catch(e){console.log("Favoris :",e);}
+ }
+}
+document.getElementById("favBtn").addEventListener("click",()=>{if(selectedProduct)basculerFavori(selectedProduct.id);});
+async function synchroFavoris(){
+ /* Au moment de la connexion : on réunit les favoris du téléphone et ceux du compte */
+ if(!utilisateur||!supabaseClient)return;
+ try{
+  const {data,error}=await supabaseClient.from("favoris").select("produit_id").eq("client_id",utilisateur.id);
+  if(error)throw error;
+  const distants=new Set((data||[]).map(x=>String(x.produit_id)));
+  const aEnvoyer=[...favoris].filter(id=>!distants.has(id));
+  if(aEnvoyer.length&&products.length){
+   const connus=new Set(products.map(p=>String(p.id)));
+   const lignes=aEnvoyer.filter(id=>connus.has(id)).map(id=>({client_id:utilisateur.id,produit_id:id}));
+   if(lignes.length)await supabaseClient.from("favoris").insert(lignes);
+  }
+  distants.forEach(id=>favoris.add(id));
+  sauverFavoris();renderCategories();renderProducts();majBoutonFavori();
+ }catch(e){console.log("Favoris :",e);}
+}
+
 /* ===== COMPTE CLIENT ===== */
 const RETOUR_RECUPERATION=/type=recovery/.test(location.hash+location.search);
 const RETOUR_ERREUR=/error_code=|error_description=/.test(location.hash+location.search);
@@ -787,6 +870,7 @@ async function apresConnexionClient(user){
  await chargerProfil();
  afficherCompte();voirCompte("user");
  chargerMesCommandes();
+ synchroFavoris();
 }
 function nomBoutique(id){const b=boutiques.find(x=>String(x.id)===String(id));return b?b.nom:"Boutique";}
 function renderMesCommandes(){

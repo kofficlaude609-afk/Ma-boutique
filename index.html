@@ -434,6 +434,8 @@ document.getElementById("categories").addEventListener("click",e=>{
  let button=e.target.closest("[data-category]");if(!button)return;
  selectedCategory=button.dataset.category;renderCategories();renderProducts();
 });
+const PAGE=24;
+let visibleCount=PAGE,lastFilterSig="";
 function renderProducts(){
  let search=document.getElementById("search").value.trim().toLowerCase();
  let filtered=products.filter(p=>{
@@ -441,18 +443,22 @@ function renderProducts(){
   return matches&&(selectedCategory==="Toutes"||p.category===selectedCategory)&&(!selectedShop||String(p.boutiqueId)===String(selectedShop))&&(!showFavs||favoris.has(String(p.id)))&&getStock(p)>0;
  });
  document.getElementById("productCount").textContent=filtered.length+" produit(s)";
+ /* Affichage par groupes : on revient au premier groupe quand la recherche ou un filtre change */
+ const sig=search+"|"+selectedCategory+"|"+selectedShop+"|"+showFavs;
+ if(sig!==lastFilterSig){visibleCount=PAGE;lastFilterSig=sig;}
+ const shown=filtered.slice(0,visibleCount);
  let container=document.getElementById("products");
  if(!filtered.length){
   container.innerHTML=showFavs&&!favoris.size?`<div class="empty" style="grid-column:1/-1"><div class="empty-icon">🤍</div>Vous n'avez pas encore de favoris. Appuyez sur le cœur d'un produit pour le garder ici.</div>`:`<div class="empty" style="grid-column:1/-1"><div class="empty-icon">🔎</div>Aucun produit disponible pour cette recherche.</div>`;
   return;
  }
- container.innerHTML=filtered.map(p=>`
+ container.innerHTML=shown.map(p=>`
   <div class="card" data-product-id="${escapeHTML(p.id)}" role="button" tabindex="0">
    <div class="photo">${photoHTML(p)}<button type="button" class="heart" data-heart="${escapeHTML(p.id)}" aria-label="Favori">${favoris.has(String(p.id))?"❤️":"🤍"}</button></div><h4>${escapeHTML(p.name||"Produit")}</h4>
    <div class="price">${getPrice(p)}</div><div class="stock">Stock disponible : ${getStock(p)}</div>
    <div class="stock">${escapeHTML(p.category||"Autre catégorie")}</div>${p.boutiqueNom?`<div class="shop-tag">🏪 ${escapeHTML(p.boutiqueNom)}</div>`:""}<div class="view-link">Voir le produit →</div>
   </div>
- `).join("");
+ `).join("")+(filtered.length>shown.length?`<div style="grid-column:1/-1"><button class="secondary" id="moreProducts" type="button">Voir plus de produits (${filtered.length-shown.length} restants)</button></div>`:"");
 }
   function openProduct(id){
  selectedProduct=products.find(p=>String(p.id)===String(id));
@@ -502,6 +508,7 @@ document.getElementById("variantChoices").addEventListener("click",e=>{
  showVariant(Number(button.dataset.variantIndex));
 });
 document.getElementById("products").addEventListener("click",e=>{
+ if(e.target.closest("#moreProducts")){visibleCount+=PAGE;renderProducts();return;}
  let heart=e.target.closest("[data-heart]");
  if(heart){e.stopPropagation();basculerFavori(heart.dataset.heart);return;}
  let card=e.target.closest("[data-product-id]");if(card)openProduct(card.dataset.productId);

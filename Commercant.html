@@ -279,6 +279,11 @@ nav .feuille button.active{background:#1d4ed8;color:#fff}
 <div id="listeSignalements"><div class="empty">Aucun signalement.</div></div>
 </div>
 <div class="card">
+<h3>Clients inscrits <span class="badge" style="background:#1d4ed8" id="nbClientsInscrits"></span></h3><p class="muted">Comptes créés par les clients dans l'espace client. Appuyez sur un nom pour voir ses informations.</p>
+<input id="rechercheClients" placeholder="Rechercher un nom, une ville, un téléphone..." oninput="afficherClientsInscrits()">
+<div id="listeClientsInscrits"><div class="empty">Chargement...</div></div>
+</div>
+<div class="card">
 <h3>Avis des clients</h3><p class="muted">Masquez un avis abusif ou faux : il disparaît chez les clients et la note est recalculée.</p>
 <div id="listeAvis"><div class="empty">Aucun avis.</div></div>
 </div>
@@ -681,6 +686,7 @@ let modeHorsLigne = false;
 let boutiquesAdmin = [];
 let signalementsAdmin = [];
 let avisAdmin = [];
+let clientsInscrits = [], clientsInscritsErreur = "";
 let nbAdminAttente = 0, nbMessagesNonLus = 0, conversationsBoutique = [], threadId = null, threadTimer = null, chargementConv = false;
 
 function champsBoutique(p){
@@ -1390,12 +1396,31 @@ async function chargerAdmin(silencieux){
   signalementsAdmin=rs.error?[]:(rs.data||[]);
   const ra=await supabaseClient.from("avis").select("*").order("cree_le",{ascending:false}).limit(100);
   avisAdmin=ra.error?[]:(ra.data||[]);
+  const rc=await supabaseClient.rpc("admin_liste_clients");
+  clientsInscrits=rc.error?[]:(rc.data||[]);
+  clientsInscritsErreur=rc.error?(rc.error.message||"erreur"):"";
   const n=boutiquesAdmin.filter(b=>b.statut==="en_attente").length+signalementsAdmin.filter(x=>!x.traite).length;
   document.getElementById("badgeAdmin").textContent=n?String(n):"";
   nbAdminAttente=n;majBadgePlus();
   afficherAdmin();
   afficherSignalements();
   afficherAvis();
+  afficherClientsInscrits();
+}
+function afficherClientsInscrits(){
+  const zone=document.getElementById("listeClientsInscrits");if(!zone)return;
+  const nb=document.getElementById("nbClientsInscrits");if(nb)nb.textContent=clientsInscrits.length?String(clientsInscrits.length):"";
+  if(clientsInscritsErreur){zone.innerHTML='<div class="empty">Liste indisponible : '+esc(clientsInscritsErreur)+'</div>';return}
+  const q=(document.getElementById("rechercheClients").value||"").trim().toLowerCase();
+  const liste=clientsInscrits.filter(c=>!q||[c.nom,c.ville,c.telephone,c.email].some(v=>String(v||"").toLowerCase().includes(q)));
+  if(!liste.length){zone.innerHTML='<div class="empty">'+(clientsInscrits.length?"Aucun résultat.":"Aucun client inscrit pour le moment.")+'</div>';return}
+  zone.innerHTML=liste.map(c=>`<details class="item"><summary><b>👤 ${esc(c.nom||"Sans nom")}</b> <span class="muted">${esc(c.ville||"")}</span></summary>
+    <p><b>E-mail :</b> ${esc(c.email||"—")}</p>
+    <p><b>Téléphone :</b> ${esc(c.telephone||"—")}</p>
+    <p><b>Ville :</b> ${esc(c.ville||"—")}</p>
+    <p><b>Adresse :</b> ${esc(c.adresse||"—")}</p>
+    <p class="muted">${Number(c.nb_commandes||0)} commande(s) · inscrit le ${esc(c.cree_le?new Date(c.cree_le).toLocaleDateString("fr-FR"):"?")}</p>
+    <div class="actions">${waButton(c.telephone,"Bonjour "+(c.nom||"")+", ici l'administrateur de la plateforme.")}</div></details>`).join("");
 }
 function afficherAvis(){
   const zone=document.getElementById("listeAvis");if(!zone)return;

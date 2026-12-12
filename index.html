@@ -48,6 +48,7 @@ h3{font-size:17px;margin:23px 0 12px}
 .empty{background:white;padding:23px 16px;text-align:center;border:1px dashed #cbd5e1;border-radius:13px;color:var(--muted);font-size:14px;line-height:1.6}
 .empty-icon{font-size:27px;margin-bottom:7px}
 footer{text-align:center;padding:22px;color:var(--muted);font-size:12px}
+footer a{color:var(--muted);text-decoration:underline}
 button{cursor:pointer}
 .secondary{width:100%;padding:12px;background:#e2e8f0;color:var(--navy);border:0;border-radius:10px;font-size:14px;font-weight:bold;margin-top:9px}
 .modal{display:none;position:fixed;inset:0;background:#0f172acc;z-index:10;padding:12px;overflow-y:auto}
@@ -128,7 +129,7 @@ button{cursor:pointer}
  <div class="section-heading"><h3>Produits disponibles</h3><small id="productCount"></small></div>
  <div id="products" class="grid"></div>
 </main>
-<footer>ASSISTANTE COMMERCIALE · Espace client</footer>
+<footer>ASSISTANTE COMMERCIALE · Espace client<br><a href="#" id="openCgu">Conditions d'utilisation</a> · <a href="#" id="openPrivacy">Confidentialité</a></footer>
 
 <div id="productModal" class="modal"><div class="modal-content">
  <button class="close" id="closeProduct" aria-label="Fermer">×</button><div style="clear:both"></div>
@@ -141,6 +142,26 @@ button{cursor:pointer}
  <label class="modal-label" for="quantity">Quantité</label><input id="quantity" type="number" min="1" value="1">
  <button class="primary" id="addToCart">Ajouter au panier 🛒</button>
  <button class="secondary" id="favBtn" type="button">🤍 Ajouter aux favoris</button>
+ <button class="secondary" id="reportFromProduct" type="button">🚩 Signaler cette boutique</button>
+</div></div>
+
+<div id="legalModal" class="modal"><div class="modal-content">
+ <button class="close" id="closeLegal" aria-label="Fermer">×</button><div style="clear:both"></div>
+ <div id="legalBody"></div>
+</div></div>
+
+<div id="reportModal" class="modal"><div class="modal-content">
+ <button class="close" id="closeReport" aria-label="Fermer">×</button><div style="clear:both"></div>
+ <h2>Signaler une boutique</h2>
+ <p class="modal-intro" id="reportShop"></p>
+ <label class="modal-label" for="reportMotif">Motif</label>
+ <select id="reportMotif"><option>Arnaque ou produit non livré</option><option>Produit interdit ou dangereux</option><option>Fausses photos ou fausses informations</option><option>Vendeur injoignable</option><option>Autre</option></select>
+ <label class="modal-label" for="reportMsg">Détails (facultatif)</label>
+ <textarea id="reportMsg" maxlength="500" rows="4" style="width:100%;box-sizing:border-box"></textarea>
+ <label class="modal-label" for="reportContact">Votre numéro ou e-mail (facultatif)</label>
+ <input id="reportContact" maxlength="100">
+ <button class="primary" id="sendReport" type="button">Envoyer le signalement</button>
+ <p class="modal-intro" id="reportMsgState"></p>
 </div></div>
 
 <div id="accountModal" class="modal"><div class="modal-content">
@@ -391,7 +412,7 @@ function renderShopBanner(){
   ${b.ville?`<div class="stock">📍 ${escapeHTML(b.ville)}</div>`:""}
   ${b.description?`<div>${escapeHTML(b.description)}</div>`:""}
   <div class="stock">🚚 Livraison à domicile : ${b.frais==null?"frais à confirmer":(b.frais>0?money(b.frais):"gratuite")}</div>
-  <div class="actions">${wa?`<a href="https://wa.me/${escapeHTML(wa)}" target="_blank" rel="noopener">Contacter sur WhatsApp</a>`:""}<button type="button" id="allShops">Voir toutes les boutiques</button></div></div>`;
+  <div class="actions">${wa?`<a href="https://wa.me/${escapeHTML(wa)}" target="_blank" rel="noopener">Contacter sur WhatsApp</a>`:""}<button type="button" id="allShops">Voir toutes les boutiques</button><button type="button" id="reportShopBtn" data-report="${escapeHTML(b.id)}">🚩 Signaler cette boutique</button></div></div>`;
 }
 document.getElementById("shops").addEventListener("click",e=>{
  const button=e.target.closest("[data-shop-id]");if(!button)return;
@@ -399,6 +420,7 @@ document.getElementById("shops").addEventListener("click",e=>{
  renderAll();
 });
 document.getElementById("shopBanner").addEventListener("click",e=>{
+ const r=e.target.closest("[data-report]");if(r){openReport(r.dataset.report);return;}
  if(e.target.closest("#allShops")){selectedShop=null;renderAll();}
 });
 function renderAll(){renderShops();renderCategories();renderProducts();}
@@ -588,6 +610,47 @@ document.getElementById("openCart").addEventListener("click",openCart);
 document.getElementById("closeCart").addEventListener("click",()=>{document.getElementById("cartModal").style.display="none";});
 document.getElementById("continueShopping").addEventListener("click",()=>{document.getElementById("cartModal").style.display="none";});
 document.getElementById("closeProduct").addEventListener("click",closeProduct);
+document.getElementById("reportFromProduct").addEventListener("click",()=>{if(selectedProduct&&selectedProduct.boutiqueId)openReport(selectedProduct.boutiqueId);});
+
+/* ===== Conditions, confidentialité, signalement ===== */
+const TEXTE_CGU=`<h2>Conditions d'utilisation</h2>
+<p class="modal-intro">Cette plateforme met en relation des clients et des commerçants indépendants. Chaque boutique est responsable de ses produits, de ses prix, de leur description et de la livraison.</p>
+<p><b>1. Commandes.</b> Une commande est une demande envoyée à la boutique. Elle devient ferme quand le commerçant la confirme. Le commerçant peut la refuser (stock épuisé, zone non desservie...).</p>
+<p><b>2. Paiement et livraison.</b> Le paiement et la livraison se règlent directement avec le commerçant (paiement à la livraison, mobile money ou en boutique selon la boutique). La plateforme ne reçoit pas votre argent.</p>
+<p><b>3. Conseils de prudence.</b> Ne payez jamais à l'avance à un vendeur que vous ne pouvez pas joindre. Vérifiez le produit à la réception.</p>
+<p><b>4. Contenus interdits.</b> Produits illégaux, dangereux, contrefaits, ou fausses informations sont interdits. Une boutique concernée peut être suspendue sans préavis.</p>
+<p><b>5. Signalement.</b> Vous pouvez signaler une boutique avec le bouton « 🚩 Signaler cette boutique ». L'administrateur examine les signalements.</p>
+<p><b>6. Responsabilité.</b> La plateforme n'est pas vendeur et n'est pas responsable des litiges entre client et commerçant, mais elle peut aider à les résoudre et suspendre les boutiques fautives.</p>`;
+const TEXTE_PRIVACY=`<h2>Confidentialité</h2>
+<p class="modal-intro">Nous ne collectons que ce qui est utile pour traiter vos commandes.</p>
+<p><b>Données collectées :</b> nom, téléphone, ville, adresse de livraison, e-mail (si vous créez un compte), contenu de vos commandes.</p>
+<p><b>Utilisation :</b> ces informations sont transmises uniquement à la boutique concernée pour préparer et livrer votre commande, et à l'administrateur de la plateforme en cas de litige.</p>
+<p><b>Pas de vente de données :</b> vos données ne sont ni vendues ni utilisées pour de la publicité.</p>
+<p><b>Sur votre téléphone :</b> votre panier et vos favoris sont gardés dans votre navigateur.</p>
+<p><b>Vos droits :</b> vous pouvez demander la correction ou la suppression de vos informations en contactant l'administrateur de la plateforme.</p>`;
+function openLegal(html){document.getElementById("legalBody").innerHTML=html;document.getElementById("legalModal").style.display="block";}
+document.getElementById("openCgu").addEventListener("click",e=>{e.preventDefault();openLegal(TEXTE_CGU);});
+document.getElementById("openPrivacy").addEventListener("click",e=>{e.preventDefault();openLegal(TEXTE_PRIVACY);});
+document.getElementById("closeLegal").addEventListener("click",()=>{document.getElementById("legalModal").style.display="none";});
+let reportBoutiqueId=null;
+function openReport(id){
+ const b=boutiques.find(x=>String(x.id)===String(id));if(!b)return;
+ reportBoutiqueId=b.id;
+ document.getElementById("reportShop").textContent="Boutique : "+b.nom;
+ document.getElementById("reportMsg").value="";document.getElementById("reportMsgState").textContent="";
+ document.getElementById("sendReport").disabled=false;
+ document.getElementById("productModal").style.display="none";
+ document.getElementById("reportModal").style.display="block";
+}
+document.getElementById("closeReport").addEventListener("click",()=>{document.getElementById("reportModal").style.display="none";});
+document.getElementById("sendReport").addEventListener("click",async()=>{
+ const state=document.getElementById("reportMsgState"),btn=document.getElementById("sendReport");
+ if(!reportBoutiqueId||!supabaseClient){state.textContent="Envoi impossible pour le moment.";return;}
+ btn.disabled=true;state.textContent="Envoi...";
+ const {error}=await supabaseClient.rpc("signaler_boutique",{p_boutique:reportBoutiqueId,p_motif:document.getElementById("reportMotif").value,p_message:document.getElementById("reportMsg").value,p_contact:document.getElementById("reportContact").value});
+ if(error){state.textContent="Impossible d'envoyer : "+(error.message||"erreur");btn.disabled=false;return;}
+ state.textContent="✅ Merci, votre signalement a été transmis à l'administrateur.";
+});
 document.getElementById("search").addEventListener("input",renderProducts);
 
 function buildRecap(){

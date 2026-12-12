@@ -88,7 +88,12 @@ hr{border:0;border-top:1px solid #e2e8f0;margin:14px 0}
 <div class="stat"><span>Bénéfice estimé</span><strong id="dProfit">0</strong></div>
 <div class="stat"><span>Reste à encaisser</span><strong id="dDue">0</strong></div>
 </div>
-<div class="card" style="margin-top:14px">
+<div class="card" style="margin-top:14px" id="carteStockBas">
+<h3>Stock à surveiller <span class="badge" id="badgeStockBas"></span></h3>
+<div class="row" style="align-items:center"><div><p class="muted" style="margin:0">Alerter quand le stock d'une variante est inférieur ou égal à :</p></div><div style="flex:0 0 90px"><input id="seuilStock" type="number" min="0" value="3"></div></div>
+<div id="listeStockBas"></div>
+</div>
+<div class="card">
 <h3>Sauvegarde de mes données</h3>
 <p class="muted">Quand vous êtes connecté, vos produits, clients, ventes et dépenses sont sauvegardés en ligne automatiquement.</p>
 <p class="muted" id="etatSauvegarde">Sauvegarde en ligne : connectez-vous avec votre compte commerçant.</p>
@@ -542,9 +547,26 @@ function markClientDraftDelivered(draftId){
   alert("Commande marquée comme livrée.");
 }
 
+function seuilStock(){let v=3;try{const x=localStorage.getItem("assistante_seuil_stock");if(x!==null&&x!==""&&Number(x)>=0)v=Math.floor(Number(x))}catch(e){}return v}
+function afficherStockBas(){
+  const zone=document.getElementById("listeStockBas");if(!zone)return;
+  const champ=document.getElementById("seuilStock");
+  if(champ&&document.activeElement!==champ)champ.value=seuilStock();
+  const seuil=seuilStock(),bas=[];
+  for(const p of db.products)for(const v of p.variants){const q=Number(v.stock)||0;if(q<=seuil)bas.push({p,v,q})}
+  bas.sort((a,b)=>a.q-b.q);
+  const badge=document.getElementById("badgeStockBas");if(badge)badge.textContent=bas.length?String(bas.length):"";
+  if(!bas.length){zone.innerHTML='<div class="empty">Tous vos stocks sont suffisants.</div>';return}
+  zone.innerHTML=bas.map(({p,v,q})=>`<div class="item"><b>${esc(p.name)}</b> — ${esc([v.size,v.color].filter(Boolean).join(" / "))}
+    <span class="pill ${q===0?"bloquee":"attente"}">${q===0?"Épuisé":"Reste "+q}</span></div>`).join("");
+}
+document.getElementById("seuilStock").addEventListener("input",e=>{
+  try{localStorage.setItem("assistante_seuil_stock",String(Math.max(0,Math.floor(Number(e.target.value)||0))))}catch(err){}
+  afficherStockBas();
+});
 function refreshAll(){
   renderProducts();renderClients();fillClientSelects();renderOrders();renderClientDrafts();
-  fillSaleProducts();updateSaleVariants();fillPaymentSelect();renderPayments();renderExpenses();renderSales();refreshDashboard();
+  fillSaleProducts();updateSaleVariants();fillPaymentSelect();renderPayments();renderExpenses();renderSales();refreshDashboard();afficherStockBas();
   if(typeof afficherCommandesEnLigne==="function")afficherCommandesEnLigne();
 }
 document.getElementById("orderFilter").addEventListener("change",refreshAll);

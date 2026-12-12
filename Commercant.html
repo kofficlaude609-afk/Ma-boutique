@@ -1,0 +1,1339 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#172554">
+<title>Assistante Commerciale</title>
+<style>
+:root{--navy:#172554;--blue:#2563eb;--bg:#f1f5f9;--green:#15803d;--red:#b91c1c;--ink:#172033}
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:var(--bg);color:var(--ink);padding-bottom:150px}
+header{background:linear-gradient(135deg,#172554,#1d4ed8);color:white;padding:22px 16px;text-align:center}
+header h1{margin:0 0 5px;font-size:24px}header p{margin:0;opacity:.9}
+nav{background:#0f1d45;padding:10px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;position:sticky;top:0;z-index:5}
+nav button{margin:0;background:#29447f;padding:11px 6px;font-size:13px}
+nav button.active{background:#fff;color:#172554;font-weight:bold}
+.badge{display:inline-block;background:#dc2626;color:#fff;border-radius:10px;padding:1px 7px;font-size:11px;margin-left:4px;font-weight:bold}
+.badge:empty{display:none}
+main{max-width:850px;margin:auto;padding:14px}
+section{display:none}section.active{display:block}
+h2{color:var(--navy);font-size:21px;margin:8px 0 14px}
+h3{margin:4px 0 12px;color:#1e293b}
+.card{background:white;border-radius:13px;padding:15px;margin:0 0 14px;box-shadow:0 2px 9px #0f172a10}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.stat{background:linear-gradient(135deg,#172554,#2563eb);color:white;padding:15px;border-radius:12px;min-height:92px}
+.stat span{display:block;font-size:13px;opacity:.9;margin-bottom:9px}.stat strong{font-size:21px}
+label{display:block;font-weight:bold;font-size:13px;margin:9px 0 5px}
+input,select,textarea{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:8px;font-size:15px;background:white;color:#111827}
+textarea{min-height:75px;resize:vertical}
+button{border:0;border-radius:8px;background:var(--navy);color:white;padding:12px;font-size:14px;margin:5px 0;cursor:pointer}
+button.primary{background:var(--blue)}button.success{background:var(--green)}button.danger{background:var(--red)}button.light{background:#e2e8f0;color:#172554}
+button.full{width:100%}
+button:disabled{opacity:.55;cursor:not-allowed}
+a.btnlink{display:inline-block;text-align:center;text-decoration:none;border-radius:8px;padding:8px;font-size:12px;margin:5px 0;flex:1;min-width:90px;color:#fff;background:#16a34a}
+.row{display:flex;gap:8px}.row>*{flex:1;min-width:0}
+.item{border:1px solid #e2e8f0;border-radius:10px;padding:12px;margin:10px 0;background:#fff}
+.item p{margin:6px 0;font-size:14px;line-height:1.45}.muted{color:#64748b;font-size:13px}
+.pill{display:inline-block;background:#e0e7ff;color:#1e3a8a;border-radius:20px;padding:4px 9px;font-size:12px}
+.pill.online{background:#dcfce7;color:#166534}
+.variant{background:#f8fafc;border:1px solid #e2e8f0;padding:10px;border-radius:9px;margin:10px 0}
+.actions{display:flex;gap:7px;flex-wrap:wrap}.actions button{flex:1;min-width:90px}
+.empty{color:#64748b;text-align:center;padding:18px}
+hr{border:0;border-top:1px solid #e2e8f0;margin:14px 0}
+.smallbtn{padding:8px;font-size:12px}
+.photoPreview{display:none;width:120px;height:120px;object-fit:cover;border-radius:10px;border:1px solid #cbd5e1;margin:8px 0}
+.productHead{display:flex;gap:10px;align-items:flex-start}
+.productHead img{width:70px;height:70px;object-fit:cover;border-radius:8px;border:1px solid #e2e8f0;flex:none}
+.productHead .noPhoto{width:70px;height:70px;border-radius:8px;background:#e2e8f0;color:#64748b;font-size:11px;display:flex;align-items:center;justify-content:center;flex:none;text-align:center}
+#acces{position:fixed;inset:0;background:var(--bg);z-index:10000;overflow:auto;padding:16px;display:none}
+#acces .boite{max-width:440px;margin:20px auto}
+#acces h1{color:var(--navy);text-align:center;font-size:22px;margin:10px 0 4px}
+#acces p.sous{text-align:center;color:#64748b;margin:0 0 14px;font-size:14px}
+#barreCompte{position:fixed;bottom:0;left:0;right:0;z-index:9000;background:white;border-top:1px solid #cbd5e1;padding:8px 10px;box-shadow:0 -2px 10px #0f172a14}
+#barreCompte .row{align-items:center}
+#barreCompte button{margin:2px 0;padding:9px;font-size:13px}
+#barreCompte p{margin:0;font-size:12px;color:#475569;line-height:1.35}
+.pill.attente{background:#fef3c7;color:#92400e}.pill.bloquee{background:#fee2e2;color:#991b1b}
+.banniere{border-radius:10px;padding:12px;margin:0 0 14px;font-size:14px;line-height:1.45}
+.banniere.attente{background:#fef3c7;color:#92400e}.banniere.bloquee{background:#fee2e2;color:#991b1b}.banniere.ok{background:#dcfce7;color:#166534}
+@media(min-width:650px){nav{grid-template-columns:repeat(4,minmax(0,1fr));position:static}.stats{grid-template-columns:repeat(4,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<header><h1>ASSISTANTE COMMERCIALE</h1><p id="sousTitre">Gestion simple de votre activité</p></header>
+<nav id="nav">
+<button class="active" data-page="dashboard">Tableau de bord</button>
+<button data-page="products">Produits & stocks</button>
+<button data-page="clients">Clients</button>
+<button data-page="orders">Commandes<span class="badge" id="badgeCommandes"></span></button>
+<button data-page="sales">Enregistrer une vente</button>
+<button data-page="payments">Paiements</button>
+<button data-page="expenses">Dépenses</button>
+<button data-page="history">Historique des ventes</button>
+<button data-page="boutique">Ma boutique</button>
+<button data-page="admin" id="navAdmin" style="display:none">Administration<span class="badge" id="badgeAdmin"></span></button>
+</nav>
+<main>
+<section id="dashboard" class="active">
+<h2>Tableau de bord</h2>
+<div id="banniereBoutique"></div>
+<div class="stats">
+<div class="stat"><span>Produits</span><strong id="dProducts">0</strong></div>
+<div class="stat"><span>Clients</span><strong id="dClients">0</strong></div>
+<div class="stat"><span>Ventes</span><strong id="dSales">0</strong></div>
+<div class="stat"><span>Stock restant</span><strong id="dStock">0</strong></div>
+<div class="stat"><span>Chiffre d'affaires</span><strong id="dRevenue">0</strong></div>
+<div class="stat"><span>Dépenses</span><strong id="dExpenses">0</strong></div>
+<div class="stat"><span>Bénéfice estimé</span><strong id="dProfit">0</strong></div>
+<div class="stat"><span>Reste à encaisser</span><strong id="dDue">0</strong></div>
+</div>
+<div class="card" style="margin-top:14px">
+<h3>Sauvegarde de mes données</h3>
+<p class="muted">Quand vous êtes connecté, vos produits, clients, ventes et dépenses sont sauvegardés en ligne automatiquement.</p>
+<p class="muted" id="etatSauvegarde">Sauvegarde en ligne : connectez-vous avec votre compte commerçant.</p>
+<div class="actions"><button class="primary smallbtn" type="button" onclick="sauvegarderEnLigne(false)">Sauvegarder en ligne</button><button class="light smallbtn" type="button" onclick="restaurerDepuisEnLigne()">Restaurer depuis en ligne</button></div>
+<div class="actions"><button class="smallbtn" type="button" onclick="exporterSauvegarde()">Télécharger un fichier</button><button class="light smallbtn" type="button" onclick="document.getElementById('importFile').click()">Importer un fichier</button></div>
+<input type="file" id="importFile" accept=".json,application/json" style="display:none">
+</div>
+<div class="card"><h3>Bienvenue</h3><p class="muted">Enregistrez vos produits et vos stocks, ajoutez vos clients, puis saisissez les commandes et les ventes. Le stock en ligne se met à jour tout seul et les commandes en ligne confirmées sont ajoutées aux ventes.</p></div>
+</section>
+
+<section id="products">
+<h2>Gestion des produits</h2>
+<div class="card">
+<h3 id="productFormTitle">Ajouter un produit</h3>
+<input type="hidden" id="productEditId">
+<label>Nom du produit *</label><input id="productName" placeholder="Ex. Chemise homme">
+<label>Référence *</label><input id="productCode" placeholder="Ex. CH001">
+<label>Catégorie</label><select id="productCategory"><option>Vêtements</option><option>Chaussures</option><option>Sacs</option><option>Accessoires</option><option>Autres</option></select>
+<label>Photo du produit</label>
+<input id="productPhoto" type="file" accept="image/*">
+<img id="productPhotoPreview" class="photoPreview" alt="Aperçu de la photo">
+<button class="light full" id="removePhotoBtn" type="button" style="display:none" onclick="removeProductPhoto()">Retirer la photo</button>
+<div class="row"><div><label>Prix d'achat par défaut (FCFA) *</label><input id="productBuy" type="number" min="0" placeholder="5000"></div><div><label>Prix de vente par défaut (FCFA) *</label><input id="productSell" type="number" min="0" placeholder="8000"></div></div>
+<hr><h3>Tailles, couleurs et stocks</h3><p class="muted">Ajoutez une ligne par combinaison taille/couleur.</p>
+<div id="variantFields"></div>
+<button class="light full" type="button" onclick="addVariant()">+ Ajouter une variante</button>
+<button class="primary full" type="button" onclick="saveProduct()">Enregistrer le produit</button>
+<button class="light full" id="cancelProductEdit" type="button" style="display:none" onclick="resetProductForm()">Annuler la modification</button>
+</div>
+<div class="card"><h3>Mes produits</h3><input id="productSearch" placeholder="Rechercher par nom ou référence" oninput="renderProducts()"><div id="productList"></div></div>
+</section>
+
+<section id="clients">
+<h2>Gestion des clients</h2>
+<div class="card"><h3>Ajouter un client</h3><input type="hidden" id="clientEditId">
+<label>Nom *</label><input id="clientName" placeholder="Nom du client">
+<label>Numéro WhatsApp *</label><input id="clientPhone" type="tel" placeholder="Numéro de téléphone">
+<label>Ville</label><input id="clientCity" placeholder="Ville">
+<button class="primary full" onclick="saveClient()">Enregistrer le client</button><button class="light full" id="cancelClientEdit" style="display:none" onclick="resetClientForm()">Annuler</button></div>
+<div class="card"><h3>Liste des clients</h3><input id="clientSearch" placeholder="Rechercher un client" oninput="renderClients()"><div id="clientList"></div></div>
+</section>
+
+<section id="orders">
+<h2>Gestion des commandes</h2>
+<div class="card"><h3>Nouvelle commande</h3>
+<label>Client *</label><select id="orderClient"></select>
+<label>Produit / description *</label><input id="orderProduct" placeholder="Produit commandé">
+<div class="row"><div><label>Quantité *</label><input id="orderQty" type="number" min="1" value="1"></div><div><label>Montant total (FCFA) *</label><input id="orderAmount" type="number" min="1" placeholder="10000"></div></div>
+<label>Statut</label><select id="orderStatus"><option>En attente</option><option>Confirmée</option><option>Refusée</option><option>Livrée</option></select>
+<button class="primary full" onclick="saveOrder()">Enregistrer la commande</button></div>
+<div class="card"><h3>Suivi des commandes</h3>
+<label>Filtrer les commandes</label>
+<select id="orderFilter">
+<option value="Toutes">Toutes les commandes</option>
+<option value="En attente">En attente</option>
+<option value="Confirmée">Confirmées</option>
+<option value="Refusée">Refusées</option>
+<option value="Livrée">Livrées</option>
+</select>
+<div id="orderList"></div></div>
+<div class="card">
+  <div class="row" style="align-items:center">
+    <div><h3>Commandes reçues en ligne</h3><p class="muted">Commandes envoyées par les clients depuis leur espace client.</p></div>
+    <div><button class="primary full" id="boutonActualiserCommandes" type="button" onclick="chargerCommandesEnLigne(false)">Actualiser</button></div>
+  </div>
+  <div id="commandesEnLigne"><div class="empty">Connectez-vous avec votre compte commerçant pour voir les commandes en ligne.</div></div>
+</div>
+</section>
+
+<section id="sales">
+<h2>Enregistrer une vente</h2>
+<div class="card">
+<label>Client (facultatif)</label><select id="saleClient"></select>
+<label>Produit *</label><select id="saleProduct" onchange="updateSaleVariants()"></select>
+<label>Variante *</label><select id="saleVariant"></select>
+<div class="row"><div><label>Quantité *</label><input id="saleQty" type="number" min="1" value="1"></div><div><label>Prix de vente unitaire (FCFA)</label><input id="salePrice" type="number" min="0"></div></div>
+<label>Montant reçu maintenant (FCFA)</label><input id="salePaid" type="number" min="0" value="0">
+<p class="muted" id="saleStockInfo">Choisissez un produit pour voir le stock disponible.</p>
+<button class="success full" onclick="saveSale()">Valider la vente et diminuer le stock</button>
+</div>
+</section>
+
+<section id="payments">
+<h2>Gestion des paiements</h2>
+<div class="card"><h3>Enregistrer un paiement</h3>
+<label>Vente / client *</label><select id="paymentSale"></select>
+<label>Montant reçu (FCFA) *</label><input id="paymentAmount" type="number" min="1" placeholder="Ex. 5000">
+<button class="primary full" onclick="savePayment()">Enregistrer le paiement</button></div>
+<div class="card"><h3>Suivi des paiements</h3><div id="paymentList"></div></div>
+</section>
+
+<section id="expenses">
+<h2>Gestion des dépenses</h2>
+<div class="card"><h3>Ajouter une dépense</h3><label>Motif *</label><input id="expenseReason" placeholder="Ex. Transport, emballage">
+<label>Montant (FCFA) *</label><input id="expenseAmount" type="number" min="1" placeholder="Ex. 2000">
+<button class="primary full" onclick="saveExpense()">Enregistrer la dépense</button></div>
+<div class="card"><h3>Mes dépenses</h3><div id="expenseList"></div><h3 id="expenseTotal">Total : 0 FCFA</h3></div>
+</section>
+
+<section id="history">
+<h2>Historique des ventes</h2>
+<div class="card"><div id="salesList"></div><h3 id="salesTotal">Total vendu : 0 FCFA</h3></div>
+</section>
+<section id="boutique">
+<h2>Ma boutique</h2>
+<div class="card">
+<p id="statutBoutique" class="banniere"></p>
+<label>Nom de la boutique *</label><input id="mbNom" maxlength="80">
+<label>Ville</label><input id="mbVille" maxlength="80" placeholder="Ex. Abidjan">
+<label>Numéro WhatsApp de la boutique *</label><input id="mbWhatsapp" type="tel" placeholder="Ex. 0707070707">
+<label>Présentation</label><textarea id="mbDescription" maxlength="400" placeholder="Ce que vous vendez, vos zones de livraison..."></textarea>
+<button class="primary full" type="button" onclick="enregistrerMaBoutique()">Enregistrer ma boutique</button>
+</div>
+</section>
+
+<section id="admin">
+<h2>Administration</h2>
+<div class="card">
+<div class="row" style="align-items:center"><div><h3>Boutiques inscrites</h3><p class="muted">Validez une boutique pour que ses produits apparaissent chez les clients.</p></div><div><button class="primary full" id="boutonActualiserAdmin" type="button" onclick="chargerAdmin()">Actualiser</button></div></div>
+<div id="listeBoutiques"><div class="empty">Chargement...</div></div>
+</div>
+</section>
+</main>
+
+<script>
+const KEY_BASE="assistante_commerciale_v1";
+let KEY=null; // devient "assistante_commerciale_v1_<compte>" après la connexion
+let db=normalizeDB({});
+let currentPhoto="";
+
+/* ---------- Données ---------- */
+function normalizeDB(x){
+  x=x&&typeof x==="object"?x:{};
+  const arr=k=>Array.isArray(x[k])?x[k]:[];
+  return {products:arr("products"),clients:arr("clients"),orders:arr("orders"),sales:arr("sales"),expenses:arr("expenses"),stockQueue:arr("stockQueue"),deletedProducts:arr("deletedProducts")};
+}
+function loadDB(){if(!KEY)return normalizeDB({});try{return normalizeDB(JSON.parse(localStorage.getItem(KEY)))}catch(e){return normalizeDB({})}}
+function persistDB(){
+  if(!KEY)return false;
+  try{localStorage.setItem(KEY,JSON.stringify(db));return true}
+  catch(e){alert("La mémoire du navigateur est pleine. Retirez quelques photos de produits puis réessayez.");return false}
+}
+function saveDB(){
+  persistDB();
+  refreshAll();
+  if(typeof apresSaveDB==="function")apresSaveDB();
+}
+function dbEstVide(d){d=d||db;return !d.products.length&&!d.clients.length&&!d.sales.length&&!d.expenses.length&&!d.orders.length}
+function ajouterDeltaStock(variantId,delta){delta=Number(delta)||0;if(delta)db.stockQueue.push({variantId:String(variantId),delta})}
+function id(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
+function money(n){return (Number(n)||0).toLocaleString("fr-FR")+" FCFA"}
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function dateNow(){return new Date().toLocaleString("fr-FR")}
+
+/* ---------- WhatsApp ---------- */
+function waNumero(phone){
+  let d=String(phone||"").replace(/\D/g,"");
+  if(d.startsWith("00"))d=d.slice(2);
+  if(d.length===10)d="225"+d; // numéro ivoirien à 10 chiffres
+  return d;
+}
+function waLink(phone,msg){const d=waNumero(phone);if(!d)return "";return "https://wa.me/"+d+(msg?"?text="+encodeURIComponent(msg):"")}
+function waButton(phone,msg){const l=waLink(phone,msg);return l?`<a class="btnlink" href="${esc(l)}" target="_blank" rel="noopener">WhatsApp</a>`:""}
+
+/* ---------- Sauvegarde fichier ---------- */
+function exporterSauvegarde(){
+  const blob=new Blob([JSON.stringify(db)],{type:"application/json"});
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);
+  a.download="sauvegarde_assistante_"+new Date().toISOString().slice(0,10)+".json";
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+}
+document.getElementById("importFile").addEventListener("change",e=>{
+  const f=e.target.files&&e.target.files[0];if(!f)return;
+  const r=new FileReader();
+  r.onload=()=>{
+    try{
+      const x=JSON.parse(r.result);
+      if(!x||!Array.isArray(x.products))throw new Error("Ce fichier n'est pas une sauvegarde valide.");
+      if(!confirm("Remplacer toutes les données de ce téléphone par ce fichier ?"))return;
+      db=normalizeDB(x);saveDB();alert("Sauvegarde importée !");
+    }catch(err){alert("Import impossible : "+err.message)}
+    finally{e.target.value=""}
+  };
+  r.readAsText(f);
+});
+
+/* ---------- Navigation ---------- */
+function showPage(name){
+  document.querySelectorAll("main section").forEach(s=>s.classList.toggle("active",s.id===name));
+  document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===name));
+  if(name==="sales")updateSaleVariants();
+  if(name==="orders"&&typeof chargerCommandesEnLigne==="function")chargerCommandesEnLigne(false);
+  if(name==="admin"&&typeof chargerAdmin==="function")chargerAdmin();
+  if(name==="boutique"&&typeof remplirMaBoutique==="function")remplirMaBoutique();
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+document.getElementById("nav").addEventListener("click",e=>{let b=e.target.closest("button[data-page]");if(b)showPage(b.dataset.page)});
+
+/* ---------- Photos produits ---------- */
+function compressImage(file,maxSize=600,quality=0.7){
+  return new Promise((resolve,reject)=>{
+    const reader=new FileReader();
+    reader.onerror=()=>reject(new Error("Lecture de l'image impossible"));
+    reader.onload=()=>{
+      const img=new Image();
+      img.onerror=()=>reject(new Error("Image invalide"));
+      img.onload=()=>{
+        let w=img.width,h=img.height;
+        if(w>h&&w>maxSize){h=Math.round(h*maxSize/w);w=maxSize}
+        else if(h>=w&&h>maxSize){w=Math.round(w*maxSize/h);h=maxSize}
+        const c=document.createElement("canvas");c.width=w;c.height=h;
+        const ctx=c.getContext("2d");ctx.fillStyle="#fff";ctx.fillRect(0,0,w,h);ctx.drawImage(img,0,0,w,h);
+        resolve(c.toDataURL("image/jpeg",quality));
+      };
+      img.src=reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+function showPhotoPreview(){
+  const prev=document.getElementById("productPhotoPreview");
+  if(currentPhoto){prev.src=currentPhoto;prev.style.display="block";removePhotoBtn.style.display="block"}
+  else{prev.removeAttribute("src");prev.style.display="none";removePhotoBtn.style.display="none"}
+}
+document.getElementById("productPhoto").addEventListener("change",async e=>{
+  const file=e.target.files&&e.target.files[0];
+  if(!file)return;
+  try{currentPhoto=await compressImage(file);showPhotoPreview()}
+  catch(err){alert("Impossible d'utiliser cette photo : "+err.message)}
+});
+function removeProductPhoto(){currentPhoto="";document.getElementById("productPhoto").value="";showPhotoPreview()}
+
+/* ---------- Produits ---------- */
+function addVariant(v={}){
+  let d=document.createElement("div");d.className="variant";
+  d.dataset.vid=v.id||""; // garde le même identifiant quand on modifie un produit
+  d.innerHTML=`<div class="row"><div><label>Taille</label><input class="vSize" placeholder="M, L, XL"></div><div><label>Couleur</label><input class="vColor" placeholder="Noir, blanc"></div></div><div class="row"><div><label>Stock</label><input class="vStock" type="number" min="0" placeholder="10"></div><div><label>Prix achat particulier</label><input class="vBuy" type="number" min="0" placeholder="Par défaut"></div><div><label>Prix vente particulier</label><input class="vSell" type="number" min="0" placeholder="Par défaut"></div></div><button type="button" class="danger smallbtn" onclick="this.parentElement.remove()">Supprimer cette variante</button>`;
+  d.querySelector(".vSize").value=v.size||"";d.querySelector(".vColor").value=v.color||"";d.querySelector(".vStock").value=v.stock??"";d.querySelector(".vBuy").value=v.buy??"";d.querySelector(".vSell").value=v.sell??"";
+  document.getElementById("variantFields").appendChild(d);
+}
+function resetProductForm(){
+  ["productEditId","productName","productCode","productBuy","productSell"].forEach(x=>document.getElementById(x).value="");
+  document.getElementById("productCategory").selectedIndex=0;
+  document.getElementById("variantFields").innerHTML="";addVariant();
+  document.getElementById("productFormTitle").textContent="Ajouter un produit";
+  document.getElementById("cancelProductEdit").style.display="none";
+  currentPhoto="";document.getElementById("productPhoto").value="";showPhotoPreview();
+}
+function saveProduct(){
+  let name=productName.value.trim(),code=productCode.value.trim(),buy=productBuy.value,sell=productSell.value,editId=productEditId.value;
+  if(!name||!code||buy===""||sell===""){alert("Remplissez le nom, la référence et les deux prix.");return}
+  if(+buy<0||+sell<0){alert("Les prix ne peuvent pas être négatifs.");return}
+  if(db.products.some(p=>p.code.toLowerCase()===code.toLowerCase()&&p.id!==editId)){alert("Cette référence existe déjà.");return}
+  let variants=[];
+  for(let el of document.querySelectorAll("#variantFields .variant")){
+    let size=el.querySelector(".vSize").value.trim(),color=el.querySelector(".vColor").value.trim(),stock=el.querySelector(".vStock").value;
+    if(!size||!color||stock===""||+stock<0){alert("Complétez la taille, la couleur et le stock de chaque variante.");return}
+    variants.push({id:el.dataset.vid||id(),size,color,stock:+stock,
+      buy:el.querySelector(".vBuy").value===""?+buy:+el.querySelector(".vBuy").value,
+      sell:el.querySelector(".vSell").value===""?+sell:+el.querySelector(".vSell").value});
+  }
+  if(!variants.length){alert("Ajoutez au moins une variante.");return}
+  const ancien=editId?db.products.find(x=>x.id===editId):null;
+  if(ancien){
+    // Les changements de stock sont envoyés en ligne comme des ajouts/retraits
+    for(const v of variants){const o=ancien.variants.find(x=>String(x.id)===String(v.id));if(o&&Number(o.stock)!==Number(v.stock))ajouterDeltaStock(v.id,v.stock-o.stock)}
+  }
+  let p={id:editId||id(),name,code,category:productCategory.value,buy:+buy,sell:+sell,photo:currentPhoto||"",variants};
+  if(editId){let i=db.products.findIndex(x=>x.id===editId);if(i>=0)db.products[i]=p}else db.products.push(p);
+  db.deletedProducts=db.deletedProducts.filter(d=>String(d.code).toLowerCase()!==code.toLowerCase());
+  resetProductForm();saveDB();
+  if(typeof apresModifProduits==="function")apresModifProduits();
+  alert(editId?"Produit modifié.":"Produit enregistré avec succès.");
+}
+function renderProducts(){
+  let q=(productSearch.value||"").toLowerCase(),list=document.getElementById("productList");
+  let arr=db.products.filter(p=>(p.name+" "+p.code).toLowerCase().includes(q));
+  list.innerHTML=arr.length?arr.map(p=>{
+    let stock=p.variants.reduce((s,v)=>s+v.stock,0);
+    let img=p.photo?`<img src="${esc(p.photo)}" alt="${esc(p.name)}">`:`<div class="noPhoto">Pas de photo</div>`;
+    return `<div class="item"><div class="productHead">${img}<div><b>${esc(p.name)}</b> <span class="pill">${esc(p.code)}</span><p class="muted">${esc(p.category)} · Stock total : <b>${stock}</b></p></div></div>${p.variants.map(v=>`<p>${esc(v.size)} / ${esc(v.color)} — Stock : ${v.stock} — Achat : ${money(v.buy)} — Vente : ${money(v.sell)}</p>`).join("")}<div class="actions"><button class="smallbtn" onclick="editProduct('${p.id}')">Modifier</button><button class="danger smallbtn" onclick="deleteProduct('${p.id}')">Supprimer</button></div></div>`;
+  }).join(""):'<div class="empty">Aucun produit enregistré.</div>';
+}
+function editProduct(pid){
+  let p=db.products.find(x=>x.id===pid);if(!p)return;
+  productEditId.value=p.id;productName.value=p.name;productCode.value=p.code;productCategory.value=p.category;productBuy.value=p.buy;productSell.value=p.sell;
+  variantFields.innerHTML="";p.variants.forEach(v=>addVariant(v));
+  currentPhoto=p.photo||"";document.getElementById("productPhoto").value="";showPhotoPreview();
+  productFormTitle.textContent="Modifier le produit";cancelProductEdit.style.display="block";
+  showPage("products");
+}
+function deleteProduct(pid){
+  let p=db.products.find(x=>x.id===pid);
+  if(!p||!confirm("Supprimer "+p.name+" ? Il sera aussi retiré de l'espace client."))return;
+  db.products=db.products.filter(x=>x.id!==pid);
+  db.deletedProducts.push({id:p.id,code:p.code});
+  saveDB();
+  if(typeof apresModifProduits==="function")apresModifProduits();
+}
+
+/* ---------- Clients ---------- */
+function resetClientForm(){["clientEditId","clientName","clientPhone","clientCity"].forEach(x=>document.getElementById(x).value="");cancelClientEdit.style.display="none"}
+function saveClient(){let name=clientName.value.trim(),phone=clientPhone.value.trim(),city=clientCity.value.trim(),eid=clientEditId.value;if(!name||!phone){alert("Saisissez au moins le nom et le numéro WhatsApp.");return}let c={id:eid||id(),name,phone,city};if(eid){let i=db.clients.findIndex(x=>x.id===eid);if(i>=0)db.clients[i]=c}else db.clients.push(c);resetClientForm();saveDB();alert("Client enregistré.")}
+function renderClients(){let q=(clientSearch.value||"").toLowerCase(),a=db.clients.filter(c=>(c.name+" "+c.phone+" "+c.city).toLowerCase().includes(q));clientList.innerHTML=a.length?a.map(c=>`<div class="item"><b>${esc(c.name)}</b><p>WhatsApp : ${esc(c.phone)} · Ville : ${esc(c.city||"Non précisée")}</p><div class="actions">${waButton(c.phone,"Bonjour "+c.name+", ")}<button class="smallbtn" onclick="editClient('${c.id}')">Modifier</button><button class="danger smallbtn" onclick="deleteClient('${c.id}')">Supprimer</button></div></div>`).join(""):'<div class="empty">Aucun client enregistré.</div>'}
+function editClient(cid){let c=db.clients.find(x=>x.id===cid);if(!c)return;clientEditId.value=c.id;clientName.value=c.name;clientPhone.value=c.phone;clientCity.value=c.city;cancelClientEdit.style.display="block";window.scrollTo({top:0,behavior:"smooth"})}
+function deleteClient(cid){if(confirm("Supprimer ce client ?")){db.clients=db.clients.filter(c=>c.id!==cid);saveDB()}}
+function fillClientSelects(){
+  const o1=orderClient.value,o2=saleClient.value;
+  orderClient.innerHTML='<option value="">-- Choisir un client --</option>'+db.clients.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join("");
+  saleClient.innerHTML='<option value="">Client non précisé</option>'+db.clients.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join("");
+  if(db.clients.some(c=>c.id===o1))orderClient.value=o1;
+  if(db.clients.some(c=>c.id===o2))saleClient.value=o2;
+}
+function clientById(cid){return db.clients.find(c=>c.id===cid)}
+function clientNameById(cid){return clientById(cid)?.name||"Client non précisé"}
+function saleClientName(s){return s.clientName||clientNameById(s.clientId)}
+function trouverOuCreerClient(nom,tel,ville){
+  const d=waNumero(tel);
+  if(!d&&!nom)return "";
+  let c=d?db.clients.find(x=>waNumero(x.phone)===d):null;
+  if(!c){c={id:id(),name:nom||"Client en ligne",phone:tel||"",city:ville||""};db.clients.push(c)}
+  return c.id;
+}
+
+/* ---------- Commandes manuelles ---------- */
+function currentOrderFilter(){return document.getElementById("orderFilter")?.value||"Toutes"}
+function orderMatches(status){let f=currentOrderFilter();return f==="Toutes"||status===f}
+function renderOrders(){
+  let a=db.orders.slice().reverse().filter(o=>orderMatches(o.status||"En attente"));
+  orderList.innerHTML=a.map(o=>{
+    const st=o.status||"En attente",c=clientById(o.clientId);
+    return `<div class="item"><b>${esc(o.product)}</b><p>Client : ${esc(clientNameById(o.clientId))} · Quantité : ${o.qty}</p><p>Montant : ${money(o.amount)} · Statut : <span class="pill">${esc(st)}</span></p><p class="muted">${esc(o.date)}</p><div class="actions">${c?waButton(c.phone,"Bonjour "+c.name+", concernant votre commande ("+o.product+") : "):""}${st!=="Livrée"&&st!=="Refusée"?`<button class="success smallbtn" onclick="updateOrderStatus('${o.id}','Livrée')">Marquer livrée</button>`:""}<button class="danger smallbtn" onclick="deleteOrder('${o.id}')">Supprimer</button></div></div>`;
+  }).join("");
+}
+function saveOrder(){let cid=orderClient.value,product=orderProduct.value.trim(),qty=+orderQty.value,amount=+orderAmount.value;if(!cid){alert("Choisissez un client.");return}if(!product||qty<1||amount<=0){alert("Vérifiez le produit, la quantité et le montant.");return}db.orders.push({id:id(),clientId:cid,product,qty,amount,status:orderStatus.value,date:dateNow()});orderProduct.value="";orderQty.value=1;orderAmount.value="";saveDB();alert("Commande enregistrée.")}
+function updateOrderStatus(orderId,status){let o=db.orders.find(x=>String(x.id)===String(orderId));if(!o)return;if(status==="Livrée"&&o.status==="Refusée"){alert("Une commande refusée ne peut pas être marquée comme livrée.");return}o.status=status;saveDB();alert("Statut de la commande mis à jour.")}
+function deleteOrder(oid){if(confirm("Supprimer cette commande ?")){db.orders=db.orders.filter(o=>o.id!==oid);saveDB()}}
+
+/* ---------- Ventes ---------- */
+function fillSaleProducts(){const old=saleProduct.value;saleProduct.innerHTML='<option value="">-- Choisir un produit --</option>'+db.products.map(p=>`<option value="${p.id}">${esc(p.name)} (${esc(p.code)})</option>`).join("");if(db.products.some(p=>p.id===old))saleProduct.value=old}
+function updateSaleVariants(){
+  let p=db.products.find(x=>x.id===saleProduct.value);
+  const old=saleVariant.value;
+  saleVariant.innerHTML=p?p.variants.map(v=>`<option value="${v.id}">${esc(v.size)} / ${esc(v.color)} — stock ${v.stock}</option>`).join(""):'<option value="">Aucune variante</option>';
+  const garde=!!(p&&p.variants.some(v=>v.id===old));
+  if(garde)saleVariant.value=old;
+  updateSaleVariantInfo(!garde);
+}
+function updateSaleVariantInfo(changerPrix){
+  let p=db.products.find(x=>x.id===saleProduct.value),v=p?.variants.find(x=>x.id===saleVariant.value);
+  if(changerPrix!==false||salePrice.value==="")salePrice.value=v?v.sell:"";
+  saleStockInfo.textContent=v?"Stock disponible : "+v.stock:"Choisissez un produit pour voir le stock disponible.";
+}
+saleVariant.addEventListener("change",()=>updateSaleVariantInfo(true));
+function saveSale(){
+  let p=db.products.find(x=>x.id===saleProduct.value),v=p?.variants.find(x=>x.id===saleVariant.value),qty=+saleQty.value,price=+salePrice.value,paid=+salePaid.value;
+  if(!p||!v){alert("Choisissez un produit et une variante.");return}
+  if(!Number.isInteger(qty)||qty<1||price<0||!Number.isFinite(price)||paid<0||!Number.isFinite(paid)){alert("Vérifiez la quantité et les montants.");return}
+  if(v.stock<qty){alert("Stock insuffisant. Stock disponible : "+v.stock);return}
+  let total=qty*price;if(paid>total){alert("Le montant reçu ne peut pas dépasser le total.");return}
+  v.stock-=qty;
+  ajouterDeltaStock(v.id,-qty);
+  db.sales.push({id:id(),productId:p.id,productName:p.name,variantId:v.id,variantName:v.size+" / "+v.color,qty,unitPrice:price,unitCost:v.buy,total,paid,due:total-paid,profit:(price-v.buy)*qty,clientId:saleClient.value,date:dateNow()});
+  saleQty.value=1;salePaid.value=0;saveDB();
+  if(typeof envoyerStocks==="function")envoyerStocks();
+  alert("Vente enregistrée et stock mis à jour.");
+}
+function renderSales(){
+  let a=db.sales.slice().reverse(),total=db.sales.reduce((s,x)=>s+x.total,0);
+  salesList.innerHTML=a.length?a.map(s=>`<div class="item"><b>${esc(s.productName)}</b> ${s.onlineOrderId?'<span class="pill online">En ligne</span>':""}<p>${esc(s.variantName)} · Quantité : ${s.qty}</p><p>Client : ${esc(saleClientName(s))}</p><p>Total : ${money(s.total)} · Reçu : ${money(s.paid)} · Reste : ${money(s.due)}</p><p class="muted">${esc(s.date)}</p><button class="danger smallbtn" onclick="deleteSale('${s.id}')">Supprimer la vente</button></div>`).join(""):'<div class="empty">Aucune vente enregistrée.</div>';
+  salesTotal.textContent="Total vendu : "+money(total);
+}
+function deleteSale(sid){
+  let s=db.sales.find(x=>x.id===sid);if(!s)return;
+  if(s.onlineOrderId){
+    // Le stock d'une commande en ligne est géré par Supabase : on ne le remet pas ici.
+    if(!confirm("Supprimer cette vente en ligne de l'historique ? Le stock ne sera pas modifié."))return;
+  }else{
+    if(!confirm("Supprimer cette vente et remettre la quantité en stock ?"))return;
+    let p=db.products.find(x=>x.id===s.productId),v=p?.variants.find(x=>x.id===s.variantId);
+    if(v){v.stock+=s.qty;ajouterDeltaStock(v.id,s.qty)}
+  }
+  db.sales=db.sales.filter(x=>x.id!==sid);saveDB();
+  if(typeof envoyerStocks==="function")envoyerStocks();
+}
+
+/* ---------- Paiements ---------- */
+function fillPaymentSelect(){let a=db.sales.filter(s=>s.due>0);paymentSale.innerHTML=a.length?a.map(s=>`<option value="${s.id}">${esc(s.productName)} — ${esc(saleClientName(s))} — reste ${money(s.due)}</option>`).join(""):'<option value="">Aucun reste à payer</option>'}
+function savePayment(){let s=db.sales.find(x=>x.id===paymentSale.value),amount=+paymentAmount.value;if(!s||!(amount>0)||amount>s.due){alert("Choisissez une vente et saisissez un montant valide, inférieur ou égal au reste à payer.");return}s.paid+=amount;s.due-=amount;paymentAmount.value="";saveDB();alert("Paiement ajouté.")}
+function renderPayments(){let a=db.sales.filter(s=>s.paid>0||s.due>0);paymentList.innerHTML=a.length?a.map(s=>`<div class="item"><b>${esc(s.productName)} — ${esc(saleClientName(s))}</b><p>Total : ${money(s.total)}</p><p>Reçu : ${money(s.paid)} · Reste : ${money(s.due)}</p><span class="pill">${s.due===0?"Payé":"À payer"}</span></div>`).join(""):'<div class="empty">Aucun paiement pour le moment.</div>'}
+
+/* ---------- Dépenses ---------- */
+function saveExpense(){let reason=expenseReason.value.trim(),amount=+expenseAmount.value;if(!reason||!(amount>0)){alert("Saisissez le motif et un montant valide.");return}db.expenses.push({id:id(),reason,amount,date:dateNow()});expenseReason.value="";expenseAmount.value="";saveDB();alert("Dépense enregistrée.")}
+function renderExpenses(){let total=db.expenses.reduce((s,e)=>s+e.amount,0);expenseList.innerHTML=db.expenses.length?db.expenses.slice().reverse().map(e=>`<div class="item"><b>${esc(e.reason)}</b><p>${money(e.amount)}</p><p class="muted">${esc(e.date)}</p><button class="danger smallbtn" onclick="deleteExpense('${e.id}')">Supprimer</button></div>`).join(""):'<div class="empty">Aucune dépense enregistrée.</div>';expenseTotal.textContent="Total des dépenses : "+money(total)}
+function deleteExpense(eid){if(confirm("Supprimer cette dépense ?")){db.expenses=db.expenses.filter(e=>e.id!==eid);saveDB()}}
+
+/* ---------- Tableau de bord ---------- */
+function refreshDashboard(){let stock=db.products.reduce((s,p)=>s+p.variants.reduce((n,v)=>n+v.stock,0),0),revenue=db.sales.reduce((s,x)=>s+x.total,0),cost=db.sales.reduce((s,x)=>s+(x.unitCost||0)*x.qty,0),expenses=db.expenses.reduce((s,x)=>s+x.amount,0),due=db.sales.reduce((s,x)=>s+x.due,0),profit=revenue-cost-expenses;dProducts.textContent=db.products.length;dClients.textContent=db.clients.length;dSales.textContent=db.sales.length;dStock.textContent=stock;dRevenue.textContent=money(revenue);dExpenses.textContent=money(expenses);dProfit.textContent=money(profit);dDue.textContent=money(due)}
+
+/* ---------- Anciennes commandes client (même navigateur) ---------- */
+function getClientDrafts(){try{const data=JSON.parse(localStorage.getItem("assistante_client_drafts_v1")||"[]");return Array.isArray(data)?data:[]}catch(e){return []}}
+function saveClientDrafts(drafts){localStorage.setItem("assistante_client_drafts_v1",JSON.stringify(drafts))}
+function renderClientDrafts(){
+  const drafts=getClientDrafts().slice().reverse().filter(d=>orderMatches(d.status||"En attente"));
+  const html=drafts.map(d=>{
+    const customer=d.customer||{},status=d.status||"En attente",items=Array.isArray(d.items)?d.items:[];
+    const itemNames=items.map(i=>{const p=db.products.find(x=>String(x.id)===String(i.productId));const v=p?.variants?.[Number(i.variantIndex)];return (p?p.name:"Produit")+(v?" ("+v.size+" / "+v.color+")":"")+" × "+(i.quantity||0)}).join(", ");
+    return `<div class="item"><b>Commande client : ${esc(customer.name||"Client")}</b>
+      <p>Téléphone : ${esc(customer.phone||"Non précisé")}</p><p>Ville : ${esc(customer.city||"Non précisée")}</p>
+      <p>Articles : ${esc(itemNames||items.length+" produit(s)")}</p><p>Total produits : ${money(d.productsTotal)}</p>
+      <p>Livraison : ${esc(d.delivery||"Non précisée")} · Paiement : ${esc(d.payment||"Non précisé")}</p>
+      <p>Statut : <span class="pill">${esc(status)}</span></p>
+      <div class="actions">
+      ${status==="En attente"||status==="Brouillon local"?`<button class="success smallbtn" onclick="confirmClientDraft('${esc(d.id)}')">Confirmer</button><button class="danger smallbtn" onclick="rejectClientDraft('${esc(d.id)}')">Refuser</button>`:""}
+      ${status==="Confirmée"?`<button class="success smallbtn" onclick="markClientDraftDelivered('${esc(d.id)}')">Marquer livrée</button>`:""}
+      </div></div>`;
+  }).join("");
+  if(html)orderList.innerHTML+=html;
+  if(!orderList.innerHTML.trim())orderList.innerHTML='<div class="empty">Aucune commande pour ce filtre.</div>';
+}
+function confirmClientDraft(draftId){
+  const drafts=getClientDrafts(),draft=drafts.find(d=>String(d.id)===String(draftId));
+  if(!draft||!(draft.status==="En attente"||draft.status==="Brouillon local"))return;
+  const required=new Map();
+  for(const item of (Array.isArray(draft.items)?draft.items:[])){
+    const product=db.products.find(p=>String(p.id)===String(item.productId)),index=Number(item.variantIndex),variant=product?.variants?.[index],qty=Number(item.quantity);
+    if(!variant||!Number.isInteger(qty)||qty<1){alert("Un produit ou une variante de la commande est introuvable. Rien n'a été retiré du stock.");return}
+    const key=product.id+"::"+variant.id,entry=required.get(key)||{product,variant,qty:0};entry.qty+=qty;required.set(key,entry);
+  }
+  if(!required.size){alert("Cette commande ne contient aucun article valide.");return}
+  for(const entry of required.values()){if(entry.variant.stock<entry.qty){alert("Stock insuffisant pour "+entry.product.name+". La commande n'a pas été confirmée.");return}}
+  for(const entry of required.values()){entry.variant.stock-=entry.qty;ajouterDeltaStock(entry.variant.id,-entry.qty)}
+  draft.status="Confirmée";draft.confirmedAt=new Date().toISOString();saveClientDrafts(drafts);saveDB();
+  if(typeof envoyerStocks==="function")envoyerStocks();
+  alert("Commande confirmée ! Le stock a été mis à jour une seule fois.");
+}
+function rejectClientDraft(draftId){
+  const drafts=getClientDrafts(),draft=drafts.find(d=>String(d.id)===String(draftId));
+  if(!draft||!(draft.status==="En attente"||draft.status==="Brouillon local"))return;
+  draft.status="Refusée";draft.rejectedAt=new Date().toISOString();saveClientDrafts(drafts);refreshAll();
+  alert("Commande refusée. Le stock n'a pas été modifié.");
+}
+function markClientDraftDelivered(draftId){
+  const drafts=getClientDrafts(),draft=drafts.find(d=>String(d.id)===String(draftId));
+  if(!draft||draft.status!=="Confirmée")return;
+  draft.status="Livrée";draft.deliveredAt=new Date().toISOString();saveClientDrafts(drafts);refreshAll();
+  alert("Commande marquée comme livrée.");
+}
+
+function refreshAll(){
+  renderProducts();renderClients();fillClientSelects();renderOrders();renderClientDrafts();
+  fillSaleProducts();updateSaleVariants();fillPaymentSelect();renderPayments();renderExpenses();renderSales();refreshDashboard();
+  if(typeof afficherCommandesEnLigne==="function")afficherCommandesEnLigne();
+}
+document.getElementById("orderFilter").addEventListener("change",refreshAll);
+resetProductForm();
+refreshAll();
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL = "https://dfetnukqwulbsbwyxsjp.supabase.co";
+const SUPABASE_KEY = "sb_publishable_sTaGTstF3UKId-pMepNvHA_YXq6RPnh";
+
+// Si internet ne marche pas, l'application continue de fonctionner hors ligne
+const supabaseClient = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
+const MSG_HORS_LIGNE = "Pas de connexion internet. Vérifiez votre connexion puis rechargez la page.";
+const CLE_SESSION_LOCALE = "assistante_session_locale";
+const CLE_INSCRIPTION = "assistante_inscription_en_attente";
+const CLE_ANCIENNES = "assistante_donnees_reprises";
+
+let commandesEnLigne = [];
+let chargementCommandes = false;
+let estCommercant = false;      // vrai = connecté, boutique non suspendue : la synchronisation en ligne est active
+let sauvegardeAutoActive = false;
+let utilisateur = null;         // compte connecté
+let maBoutique = null;          // boutique du compte
+let estAdmin = false;
+let modeHorsLigne = false;
+let boutiquesAdmin = [];
+
+function champsBoutique(p){
+  return `<label>Nom de la boutique *</label><input id="${p}Nom" maxlength="80" placeholder="Ex. Chez Awa Mode" required>
+  <label>Ville</label><input id="${p}Ville" maxlength="80" placeholder="Ex. Abidjan">
+  <label>Numéro WhatsApp de la boutique *</label><input id="${p}Whatsapp" type="tel" placeholder="Ex. 0707070707" required>
+  <label>Présentation (facultatif)</label><textarea id="${p}Description" maxlength="400" placeholder="Ce que vous vendez, vos zones de livraison..."></textarea>`;
+}
+
+/* ---------- Écran d'accès (connexion / inscription) ---------- */
+const acces = document.createElement("div");
+acces.id = "acces";
+acces.innerHTML = `<div class="boite">
+  <h1>ASSISTANTE COMMERCIALE</h1><p class="sous">Espace commerçant</p>
+  <div class="card" id="vueChargement"><p class="empty">Chargement...</p></div>
+  <form class="card" id="vueConnexion" style="display:none">
+    <h3>Connexion</h3>
+    <label>Adresse e-mail</label><input id="cEmail" type="email" required autocomplete="username">
+    <label>Mot de passe</label><input id="cMdp" type="password" required autocomplete="current-password">
+    <button class="primary full" type="submit">Se connecter</button>
+    <p class="muted" id="cMessage"></p>
+    <hr><button class="light full" type="button" id="versInscription">Créer ma boutique (nouveau commerçant)</button>
+  </form>
+  <form class="card" id="vueInscription" style="display:none">
+    <h3>Créer ma boutique</h3>
+    <p class="muted">C'est gratuit. Votre boutique sera visible des clients après validation.</p>
+    <label>Adresse e-mail *</label><input id="iEmail" type="email" required autocomplete="username">
+    <label>Mot de passe * (6 caractères minimum)</label><input id="iMdp" type="password" minlength="6" required autocomplete="new-password">
+    ${champsBoutique("i")}
+    <button class="primary full" type="submit">Créer mon compte</button>
+    <p class="muted" id="iMessage"></p>
+    <hr><button class="light full" type="button" id="versConnexion">J'ai déjà un compte</button>
+  </form>
+  <form class="card" id="vueBoutique" style="display:none">
+    <h3>Créer ma boutique</h3>
+    <p class="muted">Votre compte est prêt. Il reste à créer votre boutique.</p>
+    ${champsBoutique("b")}
+    <button class="primary full" type="submit">Créer ma boutique</button>
+    <p class="muted" id="bMessage"></p>
+    <hr><button class="light full" type="button" id="deconnexionAcces">Se déconnecter</button>
+  </form>
+</div>`;
+document.body.appendChild(acces);
+
+const barre = document.createElement("div");
+barre.id = "barreCompte";
+barre.style.display = "none";
+barre.innerHTML = `<div class="row"><div><p id="infoCompte"></p><p id="etatSynchro"></p></div>
+  <div style="flex:none"><button id="boutonSynchroniser" class="primary" type="button">Synchroniser</button></div>
+  <div style="flex:none"><button id="boutonDeconnexion" class="light" type="button">Déconnexion</button></div></div>`;
+document.body.appendChild(barre);
+const boutonSynchroniser = document.getElementById("boutonSynchroniser");
+
+function voirVue(nom){
+  acces.style.display = nom ? "block" : "none";
+  for(const v of ["Chargement","Connexion","Inscription","Boutique"])document.getElementById("vue"+v).style.display = v===nom ? "block" : "none";
+  barre.style.display = nom ? "none" : "block";
+  if(nom)window.scrollTo(0,0);
+}
+function setEtatSynchro(t){const el=document.getElementById("etatSynchro");if(el)el.textContent=t||""}
+function setEtatSauvegarde(t){const el=document.getElementById("etatSauvegarde");if(el)el.textContent=t}
+function heure(){return new Date().toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})}
+function messageErreur(e){
+  const m=String((e&&e.message)||e||"erreur");
+  if(/Invalid login credentials/i.test(m))return "E-mail ou mot de passe incorrect.";
+  if(/Email not confirmed/i.test(m))return "Confirmez d'abord votre adresse e-mail (un message vous a été envoyé).";
+  if(/already registered|already been registered/i.test(m))return "Cette adresse e-mail est déjà utilisée. Connectez-vous.";
+  if(/Failed to fetch|NetworkError|Load failed/i.test(m))return MSG_HORS_LIGNE;
+  if(/rate limit/i.test(m))return "Trop de tentatives. Patientez quelques minutes puis réessayez.";
+  return m;
+}
+function lireJSON(cle){try{return JSON.parse(localStorage.getItem(cle))}catch(e){return null}}
+function ecrireJSON(cle,v){try{localStorage.setItem(cle,JSON.stringify(v))}catch(e){}}
+
+/* ================= SAUVEGARDE EN LIGNE ================= */
+let minuteurSauvegarde=null;
+function apresSaveDB(){
+  if(!estCommercant||!sauvegardeAutoActive)return;
+  clearTimeout(minuteurSauvegarde);
+  minuteurSauvegarde=setTimeout(()=>sauvegarderEnLigne(true),4000);
+}
+async function sauvegarderEnLigne(auto){
+  if(!estCommercant){if(!auto)alert("Connecte-toi d'abord avec ton compte commerçant.");return false}
+  if(!auto&&dbEstVide()&&!confirm("Les données de ce téléphone sont vides. Remplacer quand même la sauvegarde en ligne ?"))return false;
+  try{
+    setEtatSauvegarde("Sauvegarde en ligne en cours...");
+    const {error}=await supabaseClient.from("sauvegardes").upsert({id:utilisateur.id,donnees:db,modifie_le:new Date().toISOString()},{onConflict:"id"});
+    if(error)throw error;
+    sauvegardeAutoActive=true;
+    setEtatSauvegarde("Dernière sauvegarde en ligne : "+new Date().toLocaleString("fr-FR"));
+    if(!auto)alert("Sauvegarde en ligne réussie !");
+    return true;
+  }catch(e){
+    setEtatSauvegarde("Sauvegarde en ligne impossible : "+(e.message||"erreur")+". Vérifie la table « sauvegardes » dans Supabase.");
+    if(!auto)alert("Sauvegarde impossible : "+(e.message||"erreur"));
+    return false;
+  }
+}
+async function lireSauvegardeEnLigne(){
+  const {data,error}=await supabaseClient.from("sauvegardes").select("donnees,modifie_le").eq("id",utilisateur.id).maybeSingle();
+  if(error)throw error;
+  return data;
+}
+async function restaurerDepuisEnLigne(){
+  if(!estCommercant){alert("Connecte-toi d'abord avec ton compte commerçant.");return}
+  try{
+    const s=await lireSauvegardeEnLigne();
+    if(!s){alert("Aucune sauvegarde en ligne pour le moment.");return}
+    if(!confirm("Remplacer les données de ce téléphone par la sauvegarde du "+new Date(s.modifie_le).toLocaleString("fr-FR")+" ?"))return;
+    db=normalizeDB(s.donnees);sauvegardeAutoActive=true;saveDB();
+    alert("Données restaurées !");
+  }catch(e){alert("Restauration impossible : "+(e.message||"erreur"))}
+}
+async function verifierSauvegardeAuDemarrage(){
+  sauvegardeAutoActive=false;
+  try{
+    const s=await lireSauvegardeEnLigne();
+    const dateS=s?new Date(s.modifie_le).toLocaleString("fr-FR"):"";
+    if(s&&dbEstVide()&&!dbEstVide(normalizeDB(s.donnees))){
+      // Nouveau téléphone ou données effacées : on propose de récupérer, et on n'écrase jamais la sauvegarde avec du vide
+      if(confirm("Une sauvegarde en ligne du "+dateS+" a été trouvée. La restaurer sur ce téléphone ?")){
+        db=normalizeDB(s.donnees);sauvegardeAutoActive=true;saveDB();
+        setEtatSauvegarde("Données restaurées depuis la sauvegarde du "+dateS);
+      }else{
+        setEtatSauvegarde("Sauvegarde automatique en pause (téléphone vide). Utilise « Sauvegarder en ligne » pour la relancer.");
+      }
+      return;
+    }
+    sauvegardeAutoActive=true;
+    setEtatSauvegarde(s?"Dernière sauvegarde en ligne : "+dateS:"Aucune sauvegarde en ligne pour l'instant.");
+    if(!s&&!dbEstVide())sauvegarderEnLigne(true);
+  }catch(e){
+    setEtatSauvegarde("Sauvegarde en ligne indisponible : "+(e.message||"erreur")+". Vérifie la table « sauvegardes » dans Supabase.");
+  }
+}
+
+/* ================= STOCK EN LIGNE ================= */
+async function appliquerDelta(variantId,delta){
+  const {error}=await supabaseClient.rpc("ajuster_stock",{p_variante_id:String(variantId),p_delta:delta});
+  if(!error)return;
+  if(!/ajuster_stock|function|schema cache/i.test(error.message||""))throw error;
+  // Si la fonction SQL n'existe pas encore : lecture puis mise à jour
+  const {data:l,error:e1}=await supabaseClient.from("variantes").select("stock").eq("id",String(variantId)).maybeSingle();
+  if(e1)throw e1;
+  if(!l)return; // variante pas encore en ligne : la synchronisation l'enverra avec le bon stock
+  const {error:e2}=await supabaseClient.from("variantes").update({stock:Math.max(0,Number(l.stock)+delta)}).eq("id",String(variantId));
+  if(e2)throw e2;
+}
+let envoiStocksEnCours=false;
+async function envoyerStocks(){
+  if(!estCommercant||envoiStocksEnCours)return false;
+  if(!db.stockQueue.length)return true;
+  envoiStocksEnCours=true;
+  const lot=db.stockQueue.splice(0);
+  const echecs=[];
+  try{
+    const parVariante=new Map();
+    for(const q of lot){const k=String(q.variantId);parVariante.set(k,(parVariante.get(k)||0)+Number(q.delta||0))}
+    for(const [vid,delta] of parVariante){
+      if(!delta)continue;
+      try{await appliquerDelta(vid,delta)}catch(e){console.error("Stock :",e);echecs.push({variantId:vid,delta})}
+    }
+  }finally{
+    db.stockQueue=[...echecs,...db.stockQueue];
+    persistDB();
+    envoiStocksEnCours=false;
+    setEtatSynchro(echecs.length?"Stock en attente d'envoi (connexion ?)":"Stock en ligne à jour · "+heure());
+  }
+  if(!echecs.length&&db.stockQueue.length)setTimeout(envoyerStocks,500);
+  return !echecs.length;
+}
+async function recupererStocksSupabase(){
+  if(db.stockQueue.length)return false; // ne pas écraser des ventes pas encore envoyées
+  const ids=db.products.flatMap(p=>p.variants.map(v=>String(v.id)));
+  let change=false;
+  for(let i=0;i<ids.length;i+=80){
+    const {data:stocks,error}=await supabaseClient.from("variantes").select("id,stock").in("id",ids.slice(i,i+80));
+    if(error)throw error;
+    for(const ligne of (stocks||[])){
+      for(const produit of db.products){
+        const variante=produit.variants.find(v=>String(v.id)===String(ligne.id));
+        if(variante&&Number(variante.stock)!==Number(ligne.stock)){variante.stock=Number(ligne.stock);change=true}
+      }
+    }
+  }
+  return change;
+}
+
+/* ================= COMMANDES EN LIGNE ================= */
+function trouverVarianteLocale(a){
+  const vid=a.variante_id??a.variant_id;
+  if(vid!=null){
+    for(const p of db.products){const v=p.variants.find(x=>String(x.id)===String(vid));if(v)return {product:p,variant:v}}
+  }
+  const nom=String(a.produit_nom||"").trim().toLowerCase();
+  for(const p of db.products){
+    if(p.name.trim().toLowerCase()!==nom)continue;
+    const v=p.variants.find(x=>x.size===a.taille&&x.color===a.couleur);
+    if(v)return {product:p,variant:v};
+  }
+  return null;
+}
+function commandeDejaDansVentes(commandeId){return db.sales.some(s=>String(s.onlineOrderId)===String(commandeId))}
+function ajouterVentesCommandeEnLigne(c){
+  if(commandeDejaDansVentes(c.id))return 0;
+  const clientId=trouverOuCreerClient(c.client_nom,c.client_telephone,c.client_ville);
+  const articles=Array.isArray(c.articles)?c.articles:[];
+  let n=0;
+  for(const a of articles){
+    const qty=Number(a.quantite)||0;if(qty<1)continue;
+    const unitPrice=Number(a.prix_unitaire)||0;
+    const total=Number(a.sous_total)||qty*unitPrice;
+    const trouve=trouverVarianteLocale(a);
+    const unitCost=trouve?Number(trouve.variant.buy)||0:0;
+    db.sales.push({
+      id:id(),productId:trouve?.product.id||"",productName:a.produit_nom||trouve?.product.name||"Produit",
+      variantId:trouve?.variant.id||"",variantName:[a.taille,a.couleur].filter(Boolean).join(" / ")||"—",
+      qty,unitPrice,unitCost,total,paid:0,due:total,profit:total-unitCost*qty,
+      clientId,clientName:c.client_nom||"Client en ligne",onlineOrderId:String(c.id),
+      date:c.cree_le?new Date(c.cree_le).toLocaleString("fr-FR"):dateNow()
+    });
+    n++;
+  }
+  return n;
+}
+function ajouterCommandeAuxVentes(commandeId){
+  const c=commandesEnLigne.find(x=>String(x.id)===String(commandeId));
+  if(!c)return;
+  const n=ajouterVentesCommandeEnLigne(c);
+  saveDB();
+  alert(n?"Commande ajoutée aux ventes ("+n+" article(s)).":"Cette commande est déjà dans les ventes ou ne contient aucun article.");
+}
+function mettreAJourBadge(){
+  const n=commandesEnLigne.filter(c=>c.statut==="En attente").length;
+  const b=document.getElementById("badgeCommandes");
+  if(b)b.textContent=n?String(n):"";
+}
+function messageWhatsApp(c){
+  const statut=c.statut||"En attente";
+  let suite="nous avons bien reçu votre commande de "+money(c.total)+".";
+  if(statut==="Confirmée")suite="votre commande de "+money(c.total)+" est confirmée. Nous vous contactons pour la livraison.";
+  if(statut==="Livrée")suite="votre commande a été livrée. Merci pour votre confiance !";
+  if(statut==="Refusée")suite="nous ne pouvons malheureusement pas honorer votre commande de "+money(c.total)+".";
+  return "Bonjour "+(c.client_nom||"")+", "+suite;
+}
+
+function afficherCommandesEnLigne(){
+  mettreAJourBadge();
+  const zone=document.getElementById("commandesEnLigne");
+  if(!zone||chargementCommandes)return;
+  if(!estCommercant)return;
+  const filtre=currentOrderFilter();
+  const liste=commandesEnLigne.filter(c=>filtre==="Toutes"||c.statut===filtre);
+  if(!liste.length){
+    zone.innerHTML='<div class="empty">'+(commandesEnLigne.length?'Aucune commande pour ce filtre.':'Aucune commande en ligne reçue pour le moment.')+'</div>';
+    return;
+  }
+  zone.innerHTML=liste.map(c=>{
+    const articles=Array.isArray(c.articles)?c.articles:[];
+    const details=articles.map(a=>{
+      const variante=[a.taille,a.couleur].filter(Boolean).join(" / ");
+      return `<p>• ${esc(a.produit_nom||"Produit")} ${variante?"("+esc(variante)+")":""} — Qté : ${Number(a.quantite)||0} × ${money(a.prix_unitaire)} = <b>${money(a.sous_total)}</b></p>`;
+    }).join("");
+    const date=c.cree_le?new Date(c.cree_le).toLocaleString("fr-FR"):"Date non précisée";
+    let actions=waButton(c.client_telephone,messageWhatsApp(c));
+    if(c.statut==="En attente"){
+      actions+=`<button class="success smallbtn" onclick="traiterCommandeEnLigne('${esc(c.id)}','confirmer')">Confirmer la commande</button><button class="danger smallbtn" onclick="traiterCommandeEnLigne('${esc(c.id)}','refuser')">Refuser</button>`;
+    }else if(c.statut==="Confirmée"){
+      actions+=`<button class="success smallbtn" onclick="livrerCommandeEnLigne('${esc(c.id)}')">Marquer comme livrée</button>`;
+    }
+    if((c.statut==="Confirmée"||c.statut==="Livrée")&&!commandeDejaDansVentes(c.id)){
+      actions+=`<button class="primary smallbtn" onclick="ajouterCommandeAuxVentes('${esc(c.id)}')">Ajouter aux ventes</button>`;
+    }
+    const dansVentes=commandeDejaDansVentes(c.id)?' <span class="pill online">Dans les ventes</span>':"";
+    return `<div class="item">
+      <b>Commande en ligne</b> <span class="pill">${esc(c.statut||"En attente")}</span>${dansVentes}
+      <p><b>Client :</b> ${esc(c.client_nom||"Non précisé")}</p>
+      <p><b>Téléphone :</b> ${esc(c.client_telephone||"Non précisé")}</p>
+      <p><b>Ville :</b> ${esc(c.client_ville||"Non précisée")}</p>
+      <p><b>Adresse :</b> ${esc(c.client_adresse||"Non précisée")}</p>
+      <hr><b>Articles commandés</b>${details||'<p class="muted">Détail des articles indisponible.</p>'}
+      <p><b>Total :</b> ${money(c.total)}</p>
+      <p><b>Livraison :</b> ${esc(c.livraison||"Non précisée")} · <b>Paiement :</b> ${esc(c.paiement||"Non précisé")}</p>
+      <p class="muted">${esc(date)}</p>${actions?`<div class="actions">${actions}</div>`:""}
+    </div>`;
+  }).join("");
+}
+
+async function chargerCommandesEnLigne(silencieux){
+  const zone=document.getElementById("commandesEnLigne");
+  const bouton=document.getElementById("boutonActualiserCommandes");
+  if(chargementCommandes)return;
+  if(!estCommercant){
+    if(zone)zone.innerHTML='<div class="empty">Connectez-vous avec votre compte commerçant pour voir les commandes en ligne.</div>';
+    return;
+  }
+  chargementCommandes=true;
+  if(!silencieux){
+    if(bouton){bouton.disabled=true;bouton.textContent="Chargement...";}
+    if(zone)zone.innerHTML='<div class="empty">Chargement des commandes...</div>';
+  }
+  let ok=false;
+  try{
+    const {data,error}=await supabaseClient.from("commandes").select("*").eq("boutique_id",maBoutique.id).order("cree_le",{ascending:false});
+    if(error)throw error;
+    commandesEnLigne=Array.isArray(data)?data:[];
+    ok=true;
+  }catch(error){
+    if(!silencieux&&zone)zone.innerHTML='<div class="empty">Impossible de charger les commandes : '+esc(error.message||"Erreur inconnue")+'</div>';
+  }finally{
+    chargementCommandes=false;
+    if(bouton){bouton.disabled=false;bouton.textContent="Actualiser";}
+    if(ok)afficherCommandesEnLigne();
+  }
+}
+
+async function traiterCommandeEnLigne(commandeId,action){
+  const commande=commandesEnLigne.find(c=>String(c.id)===String(commandeId));
+  if(!commande||commande.statut!=="En attente")return;
+  const texte=action==="confirmer"?"confirmer cette commande et retirer les quantités du stock":"refuser cette commande";
+  if(!confirm("Voulez-vous "+texte+" ?"))return;
+  try{
+    const {data,error}=await supabaseClient.rpc("traiter_commande_commercant",{p_commande_id:commandeId,p_action:action});
+    if(error)throw error;
+    if(action==="confirmer"){
+      try{if(await envoyerStocks())await recupererStocksSupabase()}catch(e){console.error(e)}
+      ajouterVentesCommandeEnLigne(commande);
+      saveDB();
+    }
+    alert(data||"La commande a été traitée.");
+    await chargerCommandesEnLigne(false);
+  }catch(error){
+    alert("Impossible de traiter la commande : "+(error.message||"Erreur inconnue"));
+  }
+}
+
+async function livrerCommandeEnLigne(commandeId){
+  const commande=commandesEnLigne.find(c=>String(c.id)===String(commandeId));
+  if(!commande||commande.statut!=="Confirmée")return;
+  if(!confirm("Marquer cette commande comme livrée ?"))return;
+  try{
+    const {data,error}=await supabaseClient.from("commandes").update({statut:"Livrée"}).eq("id",commandeId).eq("statut","Confirmée").select("id");
+    if(error)throw error;
+    if(!data||!data.length)throw new Error("Le statut n'a pas été modifié. Actualisez les commandes.");
+    alert("Commande marquée comme livrée.");
+    await chargerCommandesEnLigne(false);
+  }catch(error){
+    alert("Impossible de modifier la commande : "+(error.message||"Erreur inconnue"));
+  }
+}
+
+/* ================= SYNCHRONISATION DES PRODUITS ================= */
+let colonnePhotoManquante=false;
+async function envoyerProduit(existantId,donnees){
+  const envoyer=pl=>existantId
+    ?supabaseClient.from("produits").update(pl).eq("id",existantId)
+    :supabaseClient.from("produits").insert(pl);
+  let {error}=await envoyer(donnees);
+  if(error&&/photo/i.test(error.message||"")){
+    colonnePhotoManquante=true;
+    const {photo,...sansPhoto}=donnees;
+    ({error}=await envoyer(sansPhoto));
+  }
+  if(error)throw error;
+}
+async function supprimerProduitsEnLigne(){
+  // Retire de Supabase tous les produits qui n'existent plus dans l'application
+  // (y compris ceux supprimés avec l'ancienne version du code)
+  if(!db.products.length){db.deletedProducts=[];return 0} // sécurité : téléphone vide = on ne supprime rien en ligne
+  const {data:enLigne,error}=await supabaseClient.from("produits").select("id,reference").eq("boutique_id",maBoutique.id);
+  if(error)throw error;
+  const codes=new Set(db.products.map(p=>String(p.code).toLowerCase()));
+  const aRetirer=(enLigne||[]).filter(p=>!codes.has(String(p.reference||"").toLowerCase()));
+  let retires=0;
+  for(const prod of aRetirer){
+    const pid=String(prod.id);
+    try{
+      const {data:vars,error:ev}=await supabaseClient.from("variantes").select("id").eq("produit_id",pid);
+      if(ev)throw ev;
+      const ids=(vars||[]).map(v=>String(v.id));
+      let ok=true;
+      if(ids.length){
+        await supabaseClient.from("couts").delete().in("variante_id",ids);
+        const {error:e}=await supabaseClient.from("variantes").delete().in("id",ids);
+        if(e)ok=false;
+      }
+      if(ok){const {error:e}=await supabaseClient.from("produits").delete().eq("id",pid);if(e)ok=false}
+      // Si la suppression est bloquée (anciennes commandes), stock à 0 : le produit disparaît de l'espace client
+      if(!ok&&ids.length){const {error:e}=await supabaseClient.from("variantes").update({stock:0}).in("id",ids);if(e)throw e}
+      retires++;
+    }catch(e){console.error("Suppression :",e)}
+  }
+  db.deletedProducts=[];
+  return retires;
+}
+
+let synchroEnCours=false,synchroARelancer=false;
+async function synchroniserTout(silencieux){
+  if(synchroEnCours){synchroARelancer=true;return}
+  synchroEnCours=true;
+  colonnePhotoManquante=false;
+  boutonSynchroniser.disabled=true;
+  setEtatSynchro("Synchronisation...");
+  try{
+    if(!estCommercant){if(!silencieux)alert("Connecte-toi d'abord avec ton compte commerçant.");setEtatSynchro("");return}
+    await envoyerStocks();
+    const produitsRetires=await supprimerProduitsEnLigne();
+
+    const produitsSynchronises=[];
+    for(const p of db.products){
+      const {data:existant,error:rechercheErreur}=await supabaseClient.from("produits").select("id").eq("reference",p.code).eq("boutique_id",maBoutique.id).maybeSingle();
+      if(rechercheErreur)throw rechercheErreur;
+      let produitId;
+      if(existant){
+        produitId=String(existant.id);
+        await envoyerProduit(produitId,{nom:p.name,categorie:p.category,photo:p.photo||null});
+      }else{
+        produitId=String(p.id);
+        await envoyerProduit(null,{id:produitId,boutique_id:maBoutique.id,nom:p.name,reference:p.code,categorie:p.category,photo:p.photo||null});
+      }
+      produitsSynchronises.push({produit:p,produitId});
+    }
+
+    const toutes=produitsSynchronises.flatMap(({produit,produitId})=>produit.variants.map(v=>({v,produitId})));
+    let existantes=new Set();
+    if(toutes.length){
+      const {data,error}=await supabaseClient.from("variantes").select("id").in("id",toutes.map(x=>String(x.v.id)));
+      if(error)throw error;
+      existantes=new Set((data||[]).map(x=>String(x.id)));
+    }
+    // Nouvelles variantes : envoyées avec leur stock
+    const nouvelles=toutes.filter(x=>!existantes.has(String(x.v.id))).map(({v,produitId})=>({id:String(v.id),produit_id:produitId,taille:v.size,couleur:v.color,stock:v.stock,prix_vente:v.sell}));
+    // Variantes déjà en ligne : on ne touche PAS au stock (les commandes en ligne le font baisser)
+    const anciennes=toutes.filter(x=>existantes.has(String(x.v.id))).map(({v,produitId})=>({id:String(v.id),produit_id:produitId,taille:v.size,couleur:v.color,prix_vente:v.sell}));
+    if(nouvelles.length){const {error}=await supabaseClient.from("variantes").insert(nouvelles);if(error)throw error}
+    if(anciennes.length){const {error}=await supabaseClient.from("variantes").upsert(anciennes,{onConflict:"id"});if(error)throw error}
+
+    const couts=toutes.map(({v})=>({variante_id:String(v.id),prix_achat:v.buy}));
+    if(couts.length){const {error}=await supabaseClient.from("couts").upsert(couts,{onConflict:"variante_id"});if(error)throw error}
+
+    // Nettoyage des variantes supprimées dans l'application
+    let supprimees=0;
+    for(const {produit,produitId} of produitsSynchronises){
+      const {data:anc,error}=await supabaseClient.from("variantes").select("id").eq("produit_id",produitId);
+      if(error)continue;
+      const garder=new Set(produit.variants.map(v=>String(v.id)));
+      const aSupprimer=(anc||[]).map(x=>String(x.id)).filter(x=>!garder.has(x));
+      if(!aSupprimer.length)continue;
+      await supabaseClient.from("couts").delete().in("variante_id",aSupprimer);
+      const {error:delErr}=await supabaseClient.from("variantes").delete().in("id",aSupprimer);
+      if(!delErr)supprimees+=aSupprimer.length;
+      else await supabaseClient.from("variantes").update({stock:0}).in("id",aSupprimer);
+    }
+
+    await recupererStocksSupabase();
+    saveDB();
+
+    setEtatSynchro("Produits synchronisés · "+heure());
+    if(!silencieux){
+      let msg="Synchronisation réussie ! "+produitsSynchronises.length+" produit(s) et "+toutes.length+" variante(s) synchronisés.";
+      if(supprimees)msg+="\n"+supprimees+" ancienne(s) variante(s) supprimée(s) dans Supabase.";
+      if(produitsRetires)msg+="\n"+produitsRetires+" produit(s) retiré(s) de l'espace client.";
+      if(colonnePhotoManquante)msg+="\n\nAttention : les photos n'ont pas été envoyées. Ajoute la colonne « photo » à la table produits dans Supabase.";
+      alert(msg);
+    }
+  }catch(error){
+    setEtatSynchro("Erreur de synchronisation : "+(error.message||"erreur"));
+    if(!silencieux)alert("Erreur de synchronisation : "+(error.message||"erreur"));
+  }finally{
+    synchroEnCours=false;
+    boutonSynchroniser.disabled=false;
+    if(synchroARelancer){synchroARelancer=false;synchroniserTout(true)}
+  }
+}
+function apresModifProduits(){if(estCommercant)synchroniserTout(true)}
+
+/* ================= ACTUALISATION AUTOMATIQUE ================= */
+async function actualiserTout(silencieux){
+  if(!utilisateur||modeHorsLigne)return;
+  try{await rafraichirMaBoutique()}catch(e){console.error(e)}
+  if(estAdmin)chargerAdmin(true);
+  if(!estCommercant)return;
+  try{
+    if(db.deletedProducts.length)await synchroniserTout(true);
+    else if(await envoyerStocks()&&await recupererStocksSupabase())saveDB();
+  }catch(e){console.error(e)}
+  await chargerCommandesEnLigne(silencieux);
+}
+setInterval(()=>{if(utilisateur&&!document.hidden)actualiserTout(true)},60000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&utilisateur)actualiserTout(true)});
+window.addEventListener("online",()=>{if(modeHorsLigne)demarrerApplication()});
+
+/* ================= MA BOUTIQUE ================= */
+const LIBELLE_STATUT={en_attente:"En attente de validation",validee:"Boutique validée",bloquee:"Boutique suspendue"};
+function lireSessionLocale(){const s=lireJSON(CLE_SESSION_LOCALE);return s&&s.uid?s:null}
+function sauvegarderSessionLocale(){
+  if(!utilisateur)return;
+  ecrireJSON(CLE_SESSION_LOCALE,{uid:utilisateur.id,email:utilisateur.email||"",role:estAdmin?"admin":"merchant",boutique:maBoutique?{id:maBoutique.id,nom:maBoutique.nom,statut:maBoutique.statut}:null});
+}
+function afficherInfosCompte(){
+  const st=maBoutique?maBoutique.statut:"";
+  document.getElementById("sousTitre").textContent=maBoutique?maBoutique.nom:(estAdmin?"Administration":"Gestion simple de votre activité");
+  document.getElementById("infoCompte").textContent=maBoutique?(maBoutique.nom+" · "+(LIBELLE_STATUT[st]||st)):(estAdmin?"Administrateur (sans boutique)":"");
+  document.getElementById("navAdmin").style.display=estAdmin?"":"none";
+  boutonSynchroniser.style.display=maBoutique?"":"none";
+  const b=document.getElementById("banniereBoutique");
+  if(!maBoutique)b.innerHTML=estAdmin?'<p class="banniere ok">Vous êtes administrateur et vous n\'avez pas de boutique. Utilisez l\'onglet « Administration ».</p>':"";
+  else if(st==="en_attente")b.innerHTML='<p class="banniere attente"><b>Boutique en attente de validation.</b> Vous pouvez déjà ajouter vos produits : les clients les verront dès que votre boutique sera validée.</p>';
+  else if(st==="bloquee")b.innerHTML='<p class="banniere bloquee"><b>Boutique suspendue.</b> Vos produits ne sont plus visibles des clients. Contactez l\'administrateur.</p>';
+  else b.innerHTML="";
+  if(modeHorsLigne)b.innerHTML='<p class="banniere attente"><b>Mode hors ligne.</b> Vos données sont enregistrées sur ce téléphone et seront envoyées dès le retour d\'internet.</p>'+b.innerHTML;
+}
+function remplirMaBoutique(){
+  const s=document.getElementById("statutBoutique");
+  if(!maBoutique){s.textContent="Aucune boutique pour ce compte.";s.className="banniere attente";return}
+  const st=maBoutique.statut;
+  s.textContent=(LIBELLE_STATUT[st]||st)+(st==="en_attente"?" — l'administrateur doit encore valider votre boutique.":st==="bloquee"?" — contactez l'administrateur.":" — visible des clients.");
+  s.className="banniere "+(st==="validee"?"ok":st==="bloquee"?"bloquee":"attente");
+  mbNom.value=maBoutique.nom||"";mbVille.value=maBoutique.ville||"";mbWhatsapp.value=maBoutique.whatsapp||"";mbDescription.value=maBoutique.description||"";
+}
+function lireChampsBoutique(p){
+  const g=n=>document.getElementById(p+n).value.trim();
+  const infos={nom:g("Nom"),ville:g("Ville"),whatsapp:g("Whatsapp"),description:g("Description")};
+  if(infos.nom.length<2)throw new Error("Le nom de la boutique doit avoir au moins 2 caractères.");
+  if(waNumero(infos.whatsapp).length<8)throw new Error("Indiquez un numéro WhatsApp valide.");
+  return infos;
+}
+async function creerBoutique(infos){
+  const {data,error}=await supabaseClient.from("boutiques").insert(infos).select().single();
+  if(error)throw error;
+  return data;
+}
+async function enregistrerMaBoutique(){
+  if(!maBoutique||modeHorsLigne){alert(modeHorsLigne?MSG_HORS_LIGNE:"Aucune boutique.");return}
+  try{
+    const infos=lireChampsBoutique("mb");
+    const {data,error}=await supabaseClient.from("boutiques").update(infos).eq("id",maBoutique.id).select().single();
+    if(error)throw error;
+    maBoutique=data;sauvegarderSessionLocale();afficherInfosCompte();remplirMaBoutique();
+    alert("Boutique enregistrée.");
+  }catch(e){alert("Enregistrement impossible : "+messageErreur(e))}
+}
+async function rafraichirMaBoutique(){
+  if(!maBoutique)return;
+  const {data,error}=await supabaseClient.from("boutiques").select("*").eq("id",maBoutique.id).maybeSingle();
+  if(error||!data)return;
+  const avant=maBoutique.statut;
+  maBoutique=data;
+  if(data.statut!==avant){
+    const etaitActif=estCommercant;
+    estCommercant=data.statut!=="bloquee";
+    sauvegarderSessionLocale();afficherInfosCompte();
+    if(estCommercant&&!etaitActif)synchroniserTout(true);
+  }
+}
+
+/* ================= ADMINISTRATION ================= */
+async function chargerAdmin(silencieux){
+  if(!estAdmin||!supabaseClient)return;
+  const zone=document.getElementById("listeBoutiques");
+  if(!silencieux&&!boutiquesAdmin.length)zone.innerHTML='<div class="empty">Chargement...</div>';
+  let {data,error}=await supabaseClient.from("boutiques").select("*, produits(count)").order("cree_le",{ascending:false});
+  if(error)({data,error}=await supabaseClient.from("boutiques").select("*").order("cree_le",{ascending:false}));
+  if(error){if(!silencieux)zone.innerHTML='<div class="empty">Impossible de charger : '+esc(messageErreur(error))+'</div>';return}
+  boutiquesAdmin=data||[];
+  const n=boutiquesAdmin.filter(b=>b.statut==="en_attente").length;
+  document.getElementById("badgeAdmin").textContent=n?String(n):"";
+  afficherAdmin();
+}
+function afficherAdmin(){
+  const zone=document.getElementById("listeBoutiques");
+  if(!boutiquesAdmin.length){zone.innerHTML='<div class="empty">Aucune boutique inscrite pour le moment.</div>';return}
+  zone.innerHTML=boutiquesAdmin.map(b=>{
+    const nb=Array.isArray(b.produits)&&b.produits[0]&&b.produits[0].count!=null?b.produits[0].count:null;
+    const cls=b.statut==="validee"?"online":b.statut==="bloquee"?"bloquee":"attente";
+    let actions=waButton(b.whatsapp,"Bonjour, ici l'administrateur concernant votre boutique « "+b.nom+" ».");
+    if(b.statut!=="validee")actions+=`<button class="success smallbtn" type="button" onclick="changerStatutBoutique('${esc(b.id)}','validee')">${b.statut==="bloquee"?"Réactiver":"Valider"}</button>`;
+    if(b.statut!=="bloquee")actions+=`<button class="danger smallbtn" type="button" onclick="changerStatutBoutique('${esc(b.id)}','bloquee')">${b.statut==="validee"?"Suspendre":"Refuser / bloquer"}</button>`;
+    return `<div class="item">
+      <b>${esc(b.nom)}</b> <span class="pill ${cls}">${esc(LIBELLE_STATUT[b.statut]||b.statut)}</span>
+      <p><b>Ville :</b> ${esc(b.ville||"Non précisée")} · <b>WhatsApp :</b> ${esc(b.whatsapp||"Non précisé")}</p>
+      ${b.description?`<p class="muted">${esc(b.description)}</p>`:""}
+      <p class="muted">${nb!==null?nb+" produit(s) · ":""}Inscrite le ${esc(b.cree_le?new Date(b.cree_le).toLocaleDateString("fr-FR"):"?")}</p>
+      <div class="actions">${actions}</div></div>`;
+  }).join("");
+}
+async function changerStatutBoutique(bid,statut){
+  const b=boutiquesAdmin.find(x=>String(x.id)===String(bid));
+  if(!b)return;
+  const txt=statut==="validee"?"Valider":"Suspendre";
+  if(!confirm(txt+" la boutique « "+b.nom+" » ?"))return;
+  try{
+    const {data,error}=await supabaseClient.from("boutiques").update({statut}).eq("id",bid).select("id");
+    if(error)throw error;
+    if(!data||!data.length)throw new Error("Modification refusée. Déconnectez-vous puis reconnectez-vous avec le compte administrateur.");
+    await chargerAdmin(false);
+    if(maBoutique&&String(maBoutique.id)===String(bid))await rafraichirMaBoutique();
+  }catch(e){alert("Impossible : "+messageErreur(e))}
+}
+
+/* ================= CONNEXION ET DÉMARRAGE ================= */
+function utiliserStockageDe(uid){
+  KEY=KEY_BASE+"_"+uid;
+  let existe=false;
+  try{existe=localStorage.getItem(KEY)!==null}catch(e){}
+  if(!existe){
+    // Données de l'ancienne version (avant les boutiques) : proposées une seule fois
+    try{
+      const ancien=localStorage.getItem(KEY_BASE);
+      if(ancien&&!localStorage.getItem(CLE_ANCIENNES)){
+        const x=normalizeDB(JSON.parse(ancien));
+        if(!dbEstVide(x)&&confirm("Des données de l'ancienne version (produits, clients, ventes...) existent sur ce téléphone. Les reprendre pour cette boutique ?")){
+          localStorage.setItem(KEY,JSON.stringify(x));localStorage.setItem(CLE_ANCIENNES,uid);
+        }
+      }
+    }catch(e){}
+  }
+  db=loadDB();
+  resetProductForm();
+  refreshAll();
+}
+async function ouvrirEspace(){
+  modeHorsLigne=false;
+  utiliserStockageDe(utilisateur.id);
+  sauvegarderSessionLocale();
+  estCommercant=!!maBoutique&&maBoutique.statut!=="bloquee";
+  voirVue(null);
+  afficherInfosCompte();
+  setEtatSynchro("");
+  showPage(estAdmin&&!maBoutique?"admin":"dashboard");
+  if(estAdmin)chargerAdmin(false);
+  if(estCommercant){
+    await verifierSauvegardeAuDemarrage();
+    await actualiserTout(false);
+  }
+}
+function demarrerHorsLigne(loc){
+  modeHorsLigne=true;estCommercant=false;
+  estAdmin=loc.role==="admin";
+  utilisateur={id:loc.uid,email:loc.email};
+  maBoutique=loc.boutique||null;
+  utiliserStockageDe(loc.uid);
+  voirVue(null);afficherInfosCompte();
+  setEtatSynchro("Hors ligne");
+  showPage("dashboard");
+}
+function lireInscriptionEnAttente(){const s=lireJSON(CLE_INSCRIPTION);return s&&s.email&&s.infos?s:null}
+async function apresConnexion(user){
+  utilisateur=user;
+  estAdmin=!!(user.app_metadata&&user.app_metadata.role==="admin");
+  voirVue("Chargement");
+  let boutique=null;
+  try{
+    const {data,error}=await supabaseClient.from("boutiques").select("*").eq("proprietaire_id",user.id).maybeSingle();
+    if(error)throw error;
+    boutique=data;
+    if(!boutique){
+      const att=lireInscriptionEnAttente();
+      if(att&&String(att.email).toLowerCase()===String(user.email||"").toLowerCase()){
+        boutique=await creerBoutique(att.infos);
+        try{localStorage.removeItem(CLE_INSCRIPTION)}catch(e){}
+      }
+    }
+  }catch(e){
+    const loc=lireSessionLocale();
+    if(loc&&loc.uid===user.id)return demarrerHorsLigne(loc);
+    voirVue("Connexion");
+    document.getElementById("cMessage").textContent="Connexion impossible : "+messageErreur(e);
+    return;
+  }
+  maBoutique=boutique;
+  if(!boutique&&!estAdmin){voirVue("Boutique");return}
+  await ouvrirEspace();
+}
+function terminerSession(){
+  estCommercant=false;sauvegardeAutoActive=false;utilisateur=null;maBoutique=null;estAdmin=false;modeHorsLigne=false;
+  commandesEnLigne=[];boutiquesAdmin=[];
+  KEY=null;db=normalizeDB({});
+  resetProductForm();refreshAll();mettreAJourBadge();
+  document.getElementById("commandesEnLigne").innerHTML='<div class="empty">Connectez-vous pour voir les commandes en ligne.</div>';
+  document.getElementById("banniereBoutique").innerHTML="";
+  document.getElementById("navAdmin").style.display="none";
+  document.getElementById("sousTitre").textContent="Gestion simple de votre activité";
+  setEtatSauvegarde("Sauvegarde en ligne : connectez-vous.");
+  setEtatSynchro("");
+}
+async function seDeconnecter(){
+  try{if(supabaseClient)await supabaseClient.auth.signOut()}catch(e){}
+  try{localStorage.removeItem(CLE_SESSION_LOCALE)}catch(e){}
+  terminerSession();
+  voirVue("Connexion");
+  showPage("dashboard");
+}
+
+document.getElementById("boutonDeconnexion").onclick=()=>{if(confirm("Se déconnecter ?"))seDeconnecter()};
+document.getElementById("deconnexionAcces").onclick=seDeconnecter;
+document.getElementById("versInscription").onclick=()=>voirVue("Inscription");
+document.getElementById("versConnexion").onclick=()=>voirVue("Connexion");
+boutonSynchroniser.onclick=()=>synchroniserTout(false);
+
+document.getElementById("vueConnexion").onsubmit=async e=>{
+  e.preventDefault();
+  const msg=document.getElementById("cMessage");
+  if(!supabaseClient){msg.textContent=MSG_HORS_LIGNE;return}
+  msg.textContent="Connexion en cours...";
+  const {data,error}=await supabaseClient.auth.signInWithPassword({email:cEmail.value.trim(),password:cMdp.value});
+  if(error){msg.textContent=messageErreur(error);return}
+  cMdp.value="";msg.textContent="";
+  await apresConnexion(data.user);
+};
+document.getElementById("vueInscription").onsubmit=async e=>{
+  e.preventDefault();
+  const msg=document.getElementById("iMessage");
+  if(!supabaseClient){msg.textContent=MSG_HORS_LIGNE;return}
+  let infos;
+  try{infos=lireChampsBoutique("i")}catch(err){msg.textContent=err.message;return}
+  const email=iEmail.value.trim();
+  msg.textContent="Création du compte...";
+  const {data,error}=await supabaseClient.auth.signUp({email,password:iMdp.value});
+  if(error){msg.textContent=messageErreur(error);return}
+  if(data.user&&Array.isArray(data.user.identities)&&data.user.identities.length===0){
+    msg.textContent="Cette adresse e-mail est déjà utilisée. Connectez-vous.";return;
+  }
+  ecrireJSON(CLE_INSCRIPTION,{email,infos}); // conservé jusqu'à la création de la boutique
+  iMdp.value="";
+  if(data.session){await apresConnexion(data.user);return}
+  voirVue("Connexion");
+  cEmail.value=email;
+  document.getElementById("cMessage").textContent="Compte créé ! Ouvrez le message de confirmation envoyé à votre adresse e-mail, puis connectez-vous ici : votre boutique sera créée automatiquement.";
+};
+document.getElementById("vueBoutique").onsubmit=async e=>{
+  e.preventDefault();
+  const msg=document.getElementById("bMessage");
+  try{
+    const infos=lireChampsBoutique("b");
+    msg.textContent="Création...";
+    maBoutique=await creerBoutique(infos);
+    msg.textContent="";
+    await ouvrirEspace();
+  }catch(err){msg.textContent=messageErreur(err)}
+};
+
+async function demarrerApplication(){
+  voirVue("Chargement");
+  if(!supabaseClient){
+    const loc=lireSessionLocale();
+    if(loc)return demarrerHorsLigne(loc);
+    voirVue("Connexion");document.getElementById("cMessage").textContent=MSG_HORS_LIGNE;return;
+  }
+  try{
+    let {data,error}=await supabaseClient.auth.getSession();
+    if(error)throw error;
+    if(!data.session){voirVue("Connexion");return}
+    let user=data.session.user;
+    // Rafraîchit le jeton pour prendre en compte un changement de rôle (ex. administrateur)
+    try{const r=await supabaseClient.auth.refreshSession();if(r.data&&r.data.session)user=r.data.session.user}catch(e){}
+    await apresConnexion(user);
+  }catch(e){
+    const loc=lireSessionLocale();
+    if(loc)return demarrerHorsLigne(loc);
+    voirVue("Connexion");
+  }
+}
+demarrerApplication();
+</script>
+</body>
+</html>

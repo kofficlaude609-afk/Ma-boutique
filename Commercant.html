@@ -254,6 +254,10 @@ nav .feuille button.active{background:#1d4ed8;color:#fff}
 <h3>Signalements des clients</h3><p class="muted">Boutiques signalées par des clients. Contactez la boutique ou suspendez-la si nécessaire.</p>
 <div id="listeSignalements"><div class="empty">Aucun signalement.</div></div>
 </div>
+<div class="card">
+<h3>Avis des clients</h3><p class="muted">Masquez un avis abusif ou faux : il disparaît chez les clients et la note est recalculée.</p>
+<div id="listeAvis"><div class="empty">Aucun avis.</div></div>
+</div>
 </section>
 </main>
 
@@ -650,6 +654,7 @@ let estAdmin = false;
 let modeHorsLigne = false;
 let boutiquesAdmin = [];
 let signalementsAdmin = [];
+let avisAdmin = [];
 
 function champsBoutique(p){
   return `<label>Nom de la boutique *</label><input id="${p}Nom" maxlength="80" placeholder="Ex. Chez Awa Mode" required>
@@ -1290,11 +1295,29 @@ async function chargerAdmin(silencieux){
   boutiquesAdmin=data||[];
   const rs=await supabaseClient.from("signalements").select("*").order("cree_le",{ascending:false}).limit(200);
   signalementsAdmin=rs.error?[]:(rs.data||[]);
+  const ra=await supabaseClient.from("avis").select("*").order("cree_le",{ascending:false}).limit(100);
+  avisAdmin=ra.error?[]:(ra.data||[]);
   const n=boutiquesAdmin.filter(b=>b.statut==="en_attente").length+signalementsAdmin.filter(x=>!x.traite).length;
   document.getElementById("badgeAdmin").textContent=n?String(n):"";
   document.getElementById("badgePlus").textContent=n?String(n):"";
   afficherAdmin();
   afficherSignalements();
+  afficherAvis();
+}
+function afficherAvis(){
+  const zone=document.getElementById("listeAvis");if(!zone)return;
+  if(!avisAdmin.length){zone.innerHTML='<div class="empty">Aucun avis.</div>';return}
+  zone.innerHTML=avisAdmin.map(a=>{
+    const b=boutiquesAdmin.find(y=>String(y.id)===String(a.boutique_id))||{};
+    return `<div class="item"><b>${esc(b.nom||"Boutique supprimée")}</b> <span class="pill ${a.masque?"bloquee":"online"}">${a.masque?"Masqué":"Visible"}</span>
+      <p><b>${"★".repeat(a.note)}${"☆".repeat(5-a.note)}</b> · ${esc(a.nom||"Client")}</p>${a.commentaire?`<p class="muted">${esc(a.commentaire)}</p>`:""}
+      <div class="actions"><button class="${a.masque?"success":"danger"} smallbtn" type="button" onclick="basculerAvis('${esc(a.id)}',${a.masque?"false":"true"})">${a.masque?"Réafficher":"Masquer"}</button></div></div>`;
+  }).join("");
+}
+async function basculerAvis(id,masque){
+  const {data,error}=await supabaseClient.from("avis").update({masque:masque}).eq("id",id).select();
+  if(error||!data||!data.length){alert("Modification impossible.");return}
+  await chargerAdmin(true);
 }
 function afficherSignalements(){
   const zone=document.getElementById("listeSignalements");if(!zone)return;

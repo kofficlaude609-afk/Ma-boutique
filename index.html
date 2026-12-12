@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#172554">
+<meta name="theme-color" content="#f26a1b">
 <link rel="manifest" href="manifest-client.json">
 <link rel="icon" type="image/png" href="icon-client-192.png">
 <link rel="apple-touch-icon" href="icon-client-192.png">
@@ -12,87 +12,91 @@
 <meta name="apple-mobile-web-app-title" content="Ma Boutique">
 <title>ASSISTANTE COMMERCIALE — Espace client</title>
 <style>
-:root{--navy:#172554;--blue:#2563eb;--blue2:#1d4ed8;--bg:#f1f5f9;--muted:#64748b;--line:#e2e8f0;--white:#fff}
+:root{--navy:#2b2118;--blue:#f26a1b;--blue2:#d9560e;--bg:#fff8f1;--muted:#7c6f64;--line:#f0e4d8;--white:#fff;--soft:#fff1e3;--deep:#9a3412}
 *{box-sizing:border-box}
-body{margin:0;font-family:Arial,sans-serif;background:var(--bg);color:var(--navy)}
-header{background:linear-gradient(135deg,#172554,#1e40af);color:white;padding:25px 17px 23px}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--navy);padding-bottom:96px}
+header{background:linear-gradient(135deg,#ff8a3d 0%,#f26a1b 55%,#d9480f 100%);color:white;padding:24px 17px 26px;border-radius:0 0 26px 26px;box-shadow:0 8px 24px #f26a1b33}
 .header-inner{max-width:900px;margin:auto}
 .brand{display:flex;align-items:center;gap:11px}
-.brand-icon{width:43px;height:43px;border-radius:13px;background:#ffffff20;display:grid;place-items:center;font-size:23px}
-header h2{margin:0 0 6px;font-size:20px;letter-spacing:.2px}
-header p{margin:0;color:#dbeafe;font-size:13px;line-height:1.5}
+.brand-icon{width:46px;height:46px;border-radius:14px;background:#ffffff2e;display:grid;place-items:center;font-size:24px;flex:none}
+.hero-line{margin:14px 0 0;font-size:22px;font-weight:800;line-height:1.25;letter-spacing:-.2px}
+.trust{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.trust span{background:#ffffff26;border-radius:20px;padding:6px 11px;font-size:12px;font-weight:600}
+.hero-stats{margin-top:12px;font-size:13px;opacity:.95}
+header h2{margin:0 0 3px;font-size:20px;letter-spacing:.2px;font-weight:800}
+header p{margin:0;color:#fff3e8;font-size:13px;line-height:1.5}
 main{padding:17px 15px 35px;max-width:900px;margin:auto}
-.search-wrap{position:relative;margin:0 0 12px}
-.search{width:100%;padding:15px 15px 15px 43px;border:1px solid #cbd5e1;border-radius:13px;font-size:15px;background:white;outline:none}
-.search:focus,.modal input:focus,.modal select:focus,.modal textarea:focus{border-color:var(--blue);box-shadow:0 0 0 3px #2563eb18}
-.search-icon{position:absolute;left:15px;top:14px;font-size:17px;color:var(--muted)}
-.cart-button,.primary{width:100%;padding:14px;background:var(--blue);color:white;border:0;border-radius:11px;font-size:15px;font-weight:bold;margin-top:10px}
-.cart-button{box-shadow:0 5px 13px #2563eb25}
+.search-wrap{position:sticky;top:0;z-index:4;margin:0 -15px 8px;padding:10px 15px;background:linear-gradient(var(--bg) 82%,#fff8f100)}
+.search{width:100%;padding:14px 15px 14px 43px;border:1px solid var(--line);border-radius:30px;font-size:15px;background:white;outline:none;box-shadow:0 4px 14px #7c2d1214}
+.search:focus,.modal input:focus,.modal select:focus,.modal textarea:focus{border-color:var(--blue);box-shadow:0 0 0 3px #f26a1b22}
+.search-icon{position:absolute;left:30px;top:20px;font-size:17px;color:var(--muted);z-index:1}
+.cart-button,.primary{width:100%;padding:14px;background:var(--blue);color:white;border:0;border-radius:14px;font-size:15px;font-weight:bold;margin-top:10px}
+.cart-button{position:fixed;left:14px;right:14px;width:auto;bottom:14px;max-width:872px;margin:0 auto;z-index:6;border-radius:30px;box-shadow:0 10px 26px #f26a1b66;font-size:16px}
 .cart-button:active,.primary:active{background:var(--blue2)}
 .primary:disabled{opacity:.65;cursor:wait}
 h3{font-size:17px;margin:23px 0 12px}
 .section-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .section-heading small{font-size:12px;color:var(--muted);font-weight:normal}
 .categories{display:flex;gap:8px;overflow-x:auto;padding:1px 1px 11px;scrollbar-width:thin}
-.category{border:1px solid var(--line);background:white;color:var(--navy);padding:9px 14px;border-radius:22px;white-space:nowrap;font-size:13px}
+.category{border:1px solid var(--line);background:white;color:var(--navy);padding:9px 15px;border-radius:22px;white-space:nowrap;font-size:13px;font-weight:600}
 .category.active{background:var(--blue);border-color:var(--blue);color:white}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:12px}
-.card{background:white;border:1px solid #e9eef5;border-radius:14px;padding:11px;box-shadow:0 3px 10px #0f172a08;cursor:pointer;min-width:0;transition:transform .15s,box-shadow .15s}
+.card{background:white;border:1px solid var(--line);border-radius:18px;padding:9px;box-shadow:0 6px 18px #7c2d1210;cursor:pointer;min-width:0;transition:transform .15s,box-shadow .15s}
 .card:active{transform:scale(.985)}
-.photo{height:112px;background:linear-gradient(145deg,#eff6ff,#e2e8f0);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:37px;overflow:hidden}
+.photo{height:auto;aspect-ratio:1/1.1;background:linear-gradient(145deg,#fff1e3,#f5e6d8);border-radius:13px;display:flex;align-items:center;justify-content:center;font-size:37px;overflow:hidden}
 .photo img{width:100%;height:100%;object-fit:cover;display:block}
-.card h4{margin:11px 0 6px;font-size:14px;line-height:1.35;overflow-wrap:anywhere}
-.price{font-weight:bold;color:var(--blue);font-size:15px;line-height:1.4}
+.card h4{margin:11px 2px 5px;font-size:14px;font-weight:700;line-height:1.35;overflow-wrap:anywhere}
+.price{font-weight:800;color:var(--deep);font-size:16px;line-height:1.4;margin:0 2px}
 .stock{font-size:12px;color:var(--muted);margin-top:7px;line-height:1.4}
-.view-link{color:var(--blue);font-size:12px;font-weight:bold;margin-top:11px}
-.empty{background:white;padding:23px 16px;text-align:center;border:1px dashed #cbd5e1;border-radius:13px;color:var(--muted);font-size:14px;line-height:1.6}
+.view-link{color:var(--blue);font-size:12px;font-weight:bold;margin:11px 2px 3px}
+.empty{background:white;padding:23px 16px;text-align:center;border:1px dashed #e8cdb5;border-radius:13px;color:var(--muted);font-size:14px;line-height:1.6}
 .empty-icon{font-size:27px;margin-bottom:7px}
 footer{text-align:center;padding:22px;color:var(--muted);font-size:12px}
 footer a{color:var(--muted);text-decoration:underline}
 button{cursor:pointer}
-.secondary{width:100%;padding:12px;background:#e2e8f0;color:var(--navy);border:0;border-radius:10px;font-size:14px;font-weight:bold;margin-top:9px}
-.modal{display:none;position:fixed;inset:0;background:#0f172acc;z-index:10;padding:12px;overflow-y:auto}
-.modal-content{background:white;border-radius:17px;padding:17px;max-width:500px;margin:18px auto;box-shadow:0 15px 45px #0003}
-.close{float:right;border:0;background:#f1f5f9;color:var(--navy);border-radius:50%;width:35px;height:35px;font-size:21px}
+.secondary{width:100%;padding:12px;background:var(--soft);color:var(--deep);border:0;border-radius:12px;font-size:14px;font-weight:bold;margin-top:9px}
+.modal{display:none;position:fixed;inset:0;background:#2b2118cc;z-index:10;padding:12px;overflow-y:auto}
+.modal-content{background:white;border-radius:22px;padding:17px;max-width:500px;margin:18px auto;box-shadow:0 15px 45px #0003}
+.close{float:right;border:0;background:var(--soft);color:var(--navy);border-radius:50%;width:35px;height:35px;font-size:21px}
 .modal h2{font-size:20px;margin:14px 0 8px}
-.modal-price{font-size:21px;color:var(--blue);font-weight:bold;margin:12px 0}
+.modal-price{font-size:22px;color:var(--deep);font-weight:bold;margin:12px 0}
 .modal-label{display:block;font-weight:bold;margin:16px 0 8px;font-size:14px}
-.modal select,.modal input,.modal textarea{width:100%;padding:13px;border:1px solid #cbd5e1;border-radius:10px;font-size:15px;background:white;font-family:Arial,sans-serif}
+.modal select,.modal input,.modal textarea{width:100%;padding:13px;border:1px solid #e8d9ca;border-radius:12px;font-size:15px;background:white;font-family:inherit}
 .variant-options{display:flex;flex-wrap:wrap;gap:9px;margin:10px 0}
-.variant-option{padding:11px 15px;border:1px solid #cbd5e1;border-radius:10px;background:white;color:var(--navy);font-weight:bold;font-size:14px}
+.variant-option{padding:11px 15px;border:1px solid #e8d9ca;border-radius:12px;background:white;color:var(--navy);font-weight:bold;font-size:14px}
 .variant-option.active{background:var(--blue);border-color:var(--blue);color:white}
-.variant-stock{background:#eff6ff;padding:12px;border-radius:10px;margin-top:11px;font-size:13px;color:#1e3a8a}
+.variant-stock{background:var(--soft);padding:12px;border-radius:12px;margin-top:11px;font-size:13px;color:var(--deep)}
 .cart-item{padding:13px 0;border-bottom:1px solid var(--line);display:flex;gap:12px}
 .cart-item-body{flex:1;min-width:0}
 .thumb{width:58px;height:58px;flex:0 0 58px;font-size:24px}
 .cart-item h4{margin:0 0 7px;font-size:15px}
 .cart-controls{display:flex;align-items:center;gap:9px;margin-top:10px;flex-wrap:wrap}
-.cart-controls button{border:0;background:#e2e8f0;border-radius:8px;padding:8px 13px;font-size:16px;color:var(--navy)}
+.cart-controls button{border:0;background:var(--soft);border-radius:8px;padding:8px 13px;font-size:16px;color:var(--navy)}
 .remove{color:#dc2626;background:#fee2e2!important;font-size:13px!important}
 .price-changed{font-size:12px;color:#9a3412;margin-top:5px}
 .total{font-size:19px;font-weight:bold;margin-top:17px;text-align:right}
 .form-group{margin-bottom:13px}
 .form-group label{display:block;font-weight:bold;font-size:14px;margin-bottom:7px}
-.choice{display:flex;gap:9px;align-items:center;background:#f1f5f9;padding:12px;border-radius:10px;margin:8px 0;font-size:14px}
+.choice{display:flex;gap:9px;align-items:center;background:#fff5ea;padding:12px;border-radius:10px;margin:8px 0;font-size:14px}
 .choice input{width:auto;accent-color:var(--blue)}
 .notice{background:#fff7ed;color:#9a3412;padding:12px;border-radius:10px;font-size:13px;line-height:1.55;margin:12px 0}
-.summary{background:#f1f5f9;padding:14px;border-radius:11px;line-height:1.9;font-size:14px}
+.summary{background:#fff5ea;padding:14px;border-radius:11px;line-height:1.9;font-size:14px}
 .modal-intro{color:var(--muted);font-size:14px;line-height:1.5}
 .shops{display:flex;gap:10px;overflow-x:auto;padding:1px 1px 11px;scrollbar-width:thin}
-.shop{flex:0 0 auto;min-width:150px;max-width:210px;border:1px solid var(--line);background:white;color:var(--navy);padding:11px 13px;border-radius:13px;text-align:left;font-size:13px;line-height:1.4}
+.shop{flex:0 0 auto;min-width:150px;max-width:210px;border:1px solid var(--line);background:white;color:var(--navy);padding:12px 14px;border-radius:16px;box-shadow:0 4px 12px #7c2d120d;text-align:left;font-size:13px;line-height:1.4}
 .shop b{display:block;font-size:14px;overflow-wrap:anywhere}
 .shop small{color:var(--muted)}
 .shop.active{background:var(--blue);border-color:var(--blue);color:white}
-.shop.active small{color:#dbeafe}
-.shop-banner{background:white;border:1px solid var(--line);border-radius:13px;padding:13px;margin:4px 0 4px;font-size:14px;line-height:1.5}
+.shop.active small{color:#ffe8d6}
+.shop-banner{background:white;border:1px solid var(--line);border-left:5px solid var(--blue);border-radius:16px;padding:13px;margin:4px 0 4px;font-size:14px;line-height:1.5}
 .shop-banner h4{margin:0 0 4px;font-size:16px}
 .shop-banner .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .shop-banner a,.shop-banner button{flex:1;min-width:130px;text-align:center;text-decoration:none;padding:10px;border-radius:9px;border:0;font-size:13px;font-weight:bold}
-.shop-banner a{background:#16a34a;color:white}.shop-banner button{background:#e2e8f0;color:var(--navy)}
+.shop-banner a{background:#16a34a;color:white}.shop-banner button{background:var(--soft);color:var(--deep)}
 .shop-tag{font-size:12px;color:var(--muted);margin-top:6px;line-height:1.4}
 .photo{position:relative}
 .heart{position:absolute;top:6px;right:6px;width:36px;height:36px;border-radius:50%;border:0;background:#ffffffe6;font-size:19px;line-height:1;display:grid;place-items:center;padding:0;box-shadow:0 2px 6px #0f172a22}
-.category.fav.active{background:#e11d48;border-color:#e11d48}
+.category.fav.active{background:#e11d48;border-color:#e11d48;color:white}
 .wa-btn{display:block;text-align:center;text-decoration:none;background:#16a34a;color:white;font-weight:bold;font-size:14px;padding:13px;border-radius:11px;margin:9px 0;line-height:1.35}
 .link{background:none;border:0;color:var(--blue);font-size:14px;padding:6px 0;text-decoration:underline}
 .msg{font-size:13px;color:var(--muted);line-height:1.5;margin:8px 0}
@@ -108,10 +112,13 @@ button{cursor:pointer}
   <div class="brand">
    <div class="brand-icon">🛍️</div>
    <div>
-    <h2>ASSISTANTE COMMERCIALE</h2>
-    <p>Bienvenue ! Découvrez les produits de nos boutiques partenaires.</p>
+    <h2>Ma Boutique</h2>
+    <p>Les boutiques de chez nous, au même endroit</p>
    </div>
   </div>
+  <div class="hero-line">Trouvez, commandez, recevez. Simple.</div>
+  <div class="trust"><span>🚚 Livraison à domicile</span><span>💬 Contact direct WhatsApp</span><span>📦 Suivi des commandes</span></div>
+  <div class="hero-stats" id="heroStats"></div>
  </div>
 </header>
 <main>
@@ -423,7 +430,12 @@ document.getElementById("shopBanner").addEventListener("click",e=>{
  const r=e.target.closest("[data-report]");if(r){openReport(r.dataset.report);return;}
  if(e.target.closest("#allShops")){selectedShop=null;renderAll();}
 });
-function renderAll(){renderShops();renderCategories();renderProducts();}
+function renderHero(){
+ const el=document.getElementById("heroStats");if(!el)return;
+ const n=products.filter(p=>getStock(p)>0).length;
+ el.textContent=boutiques.length?(boutiques.length+" boutique"+(boutiques.length>1?"s":"")+" · "+n+" produit"+(n>1?"s":"")+" disponible"+(n>1?"s":"")):"";
+}
+function renderAll(){renderHero();renderShops();renderCategories();renderProducts();}
 
 /* ===== CORRECTION 1 : prix du panier toujours à jour ===== */
 function refreshCartPrices(){

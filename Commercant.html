@@ -849,10 +849,24 @@ function ajouterCommandeAuxVentes(commandeId){
   saveDB();
   alert(n?"Commande ajoutée aux ventes ("+n+" article(s)).":"Cette commande est déjà dans les ventes ou ne contient aucun article.");
 }
+let vuAttente=null;
+function notifierNouvelleCommande(n){
+  document.title=(n?"("+n+") ":"")+"Assistante Commerciale";
+  if(vuAttente!==null&&n>vuAttente){
+    try{if(navigator.vibrate)navigator.vibrate([250,120,250])}catch(e){}
+    let t=document.getElementById("toastCommande");
+    if(!t){t=document.createElement("div");t.id="toastCommande";t.style.cssText="position:fixed;top:10px;left:10px;right:10px;z-index:9500;background:#16a34a;color:#fff;padding:14px;border-radius:12px;font-weight:bold;text-align:center;box-shadow:0 4px 16px #0f172a44;cursor:pointer";t.onclick=()=>{t.style.display="none";showPage("orders")};document.body.appendChild(t)}
+    t.textContent="🔔 "+(n-vuAttente>1?(n-vuAttente)+" nouvelles commandes":"Nouvelle commande")+" reçue — appuyez pour la voir";
+    t.style.display="block";
+    clearTimeout(t._h);t._h=setTimeout(()=>{t.style.display="none"},12000);
+  }
+  vuAttente=n;
+}
 function mettreAJourBadge(){
   const n=commandesEnLigne.filter(c=>c.statut==="En attente").length;
   const b=document.getElementById("badgeCommandes");
   if(b)b.textContent=n?String(n):"";
+  notifierNouvelleCommande(n);
 }
 function messageWhatsApp(c){
   const statut=c.statut||"En attente";
@@ -1296,7 +1310,7 @@ async function apresConnexion(user){
 }
 function terminerSession(){
   estCommercant=false;sauvegardeAutoActive=false;utilisateur=null;maBoutique=null;estAdmin=false;modeHorsLigne=false;
-  commandesEnLigne=[];boutiquesAdmin=[];
+  commandesEnLigne=[];boutiquesAdmin=[];vuAttente=null;
   KEY=null;db=normalizeDB({});
   resetProductForm();refreshAll();mettreAJourBadge();
   document.getElementById("commandesEnLigne").innerHTML='<div class="empty">Connectez-vous pour voir les commandes en ligne.</div>';

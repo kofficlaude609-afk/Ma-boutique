@@ -561,6 +561,8 @@ const MSG_HORS_LIGNE = "Pas de connexion internet. Vérifiez votre connexion pui
 const CLE_SESSION_LOCALE = "assistante_session_locale";
 const CLE_INSCRIPTION = "assistante_inscription_en_attente";
 const CLE_ANCIENNES = "assistante_donnees_reprises";
+const RETOUR_RECUPERATION = /type=recovery/.test(location.hash+location.search);
+const RETOUR_ERREUR = /error_description=|error_code=/.test(location.hash+location.search);
 
 let commandesEnLigne = [];
 let chargementCommandes = false;
@@ -591,7 +593,22 @@ acces.innerHTML = `<div class="boite">
     <label>Mot de passe</label><input id="cMdp" type="password" required autocomplete="current-password">
     <button class="primary full" type="submit">Se connecter</button>
     <p class="muted" id="cMessage"></p>
+    <p style="text-align:center;margin:10px 0 0"><a href="#" id="versOubli" style="color:#2563eb;font-size:14px">Mot de passe oublié ?</a></p>
     <hr><button class="light full" type="button" id="versInscription">Créer ma boutique (nouveau commerçant)</button>
+  </form>
+  <form class="card" id="vueOubli" style="display:none">
+    <h3>Mot de passe oublié</h3>
+    <p class="muted">Entrez votre adresse e-mail : nous vous envoyons un lien pour choisir un nouveau mot de passe.</p>
+    <label>Adresse e-mail</label><input id="oEmail" type="email" required autocomplete="username">
+    <button class="primary full" type="submit">Envoyer le lien</button>
+    <p class="muted" id="oMessage"></p>
+    <hr><button class="light full" type="button" id="oRetour">Retour à la connexion</button>
+  </form>
+  <form class="card" id="vueNouveauMdp" style="display:none">
+    <h3>Nouveau mot de passe</h3>
+    <label>Nouveau mot de passe (6 caractères minimum)</label><input id="nMdp" type="password" minlength="6" required autocomplete="new-password">
+    <button class="primary full" type="submit">Enregistrer le mot de passe</button>
+    <p class="muted" id="nMessage"></p>
   </form>
   <form class="card" id="vueInscription" style="display:none">
     <h3>Créer ma boutique</h3>
@@ -625,7 +642,7 @@ const boutonSynchroniser = document.getElementById("boutonSynchroniser");
 
 function voirVue(nom){
   acces.style.display = nom ? "block" : "none";
-  for(const v of ["Chargement","Connexion","Inscription","Boutique"])document.getElementById("vue"+v).style.display = v===nom ? "block" : "none";
+  for(const v of ["Chargement","Connexion","Inscription","Boutique","Oubli","NouveauMdp"])document.getElementById("vue"+v).style.display = v===nom ? "block" : "none";
   barre.style.display = nom ? "none" : "block";
   if(nom)window.scrollTo(0,0);
 }
@@ -1268,6 +1285,29 @@ document.getElementById("boutonDeconnexion").onclick=()=>{if(confirm("Se déconn
 document.getElementById("deconnexionAcces").onclick=seDeconnecter;
 document.getElementById("versInscription").onclick=()=>voirVue("Inscription");
 document.getElementById("versConnexion").onclick=()=>voirVue("Connexion");
+document.getElementById("versOubli").onclick=e=>{e.preventDefault();oEmail.value=cEmail.value;voirVue("Oubli")};
+document.getElementById("oRetour").onclick=()=>voirVue("Connexion");
+document.getElementById("vueOubli").onsubmit=async e=>{
+  e.preventDefault();
+  const msg=document.getElementById("oMessage");
+  if(!supabaseClient){msg.textContent=MSG_HORS_LIGNE;return}
+  msg.textContent="Envoi en cours...";
+  const retour=location.origin+location.pathname;
+  const {error}=await supabaseClient.auth.resetPasswordForEmail(oEmail.value.trim(),{redirectTo:retour});
+  msg.textContent=error?messageErreur(error):"Si cette adresse est enregistrée, un message vient d'être envoyé. Ouvrez-le et appuyez sur le lien. Pensez à regarder dans les courriers indésirables (spam).";
+};
+document.getElementById("vueNouveauMdp").onsubmit=async e=>{
+  e.preventDefault();
+  const msg=document.getElementById("nMessage");
+  if(nMdp.value.length<6){msg.textContent="6 caractères minimum.";return}
+  msg.textContent="Enregistrement...";
+  const {data,error}=await supabaseClient.auth.updateUser({password:nMdp.value});
+  if(error){msg.textContent=messageErreur(error);return}
+  nMdp.value="";
+  try{history.replaceState(null,"",location.pathname)}catch(err){}
+  alert("Mot de passe modifié !");
+  await apresConnexion(data.user);
+};
 boutonSynchroniser.onclick=()=>synchroniserTout(false);
 
 document.getElementById("vueConnexion").onsubmit=async e=>{
@@ -1322,7 +1362,15 @@ async function demarrerApplication(){
   try{
     let {data,error}=await supabaseClient.auth.getSession();
     if(error)throw error;
-    if(!data.session){voirVue("Connexion");return}
+    if(RETOUR_RECUPERATION&&data.session){voirVue("NouveauMdp");return}
+    if(!data.session){
+      voirVue("Connexion");
+      if(RETOUR_ERREUR||RETOUR_RECUPERATION){
+        document.getElementById("cMessage").textContent="Ce lien n'est plus valable (il expire vite). Cliquez sur « Mot de passe oublié » pour en recevoir un nouveau.";
+        try{history.replaceState(null,"",location.pathname)}catch(err){}
+      }
+      return;
+    }
     let user=data.session.user;
     // Rafraîchit le jeton pour prendre en compte un changement de rôle (ex. administrateur)
     try{const r=await supabaseClient.auth.refreshSession();if(r.data&&r.data.session)user=r.data.session.user}catch(e){}

@@ -223,6 +223,10 @@ hr{border:0;border-top:1px solid #e2e8f0;margin:14px 0}
 <div class="row" style="align-items:center"><div><h3>Boutiques inscrites</h3><p class="muted">Validez une boutique pour que ses produits apparaissent chez les clients.</p></div><div><button class="primary full" id="boutonActualiserAdmin" type="button" onclick="chargerAdmin()">Actualiser</button></div></div>
 <div id="listeBoutiques"><div class="empty">Chargement...</div></div>
 </div>
+<div class="card">
+<h3>Signalements des clients</h3><p class="muted">Boutiques signalées par des clients. Contactez la boutique ou suspendez-la si nécessaire.</p>
+<div id="listeSignalements"><div class="empty">Aucun signalement.</div></div>
+</div>
 </section>
 </main>
 
@@ -604,6 +608,7 @@ let maBoutique = null;          // boutique du compte
 let estAdmin = false;
 let modeHorsLigne = false;
 let boutiquesAdmin = [];
+let signalementsAdmin = [];
 
 function champsBoutique(p){
   return `<label>Nom de la boutique *</label><input id="${p}Nom" maxlength="80" placeholder="Ex. Chez Awa Mode" required>
@@ -647,6 +652,9 @@ acces.innerHTML = `<div class="boite">
     <label>Adresse e-mail *</label><input id="iEmail" type="email" required autocomplete="username">
     <label>Mot de passe * (6 caractères minimum)</label><input id="iMdp" type="password" minlength="6" required autocomplete="new-password">
     ${champsBoutique("i")}
+    <details class="muted"><summary>Conditions pour les commerçants</summary>
+      <p>Vous êtes responsable de vos produits, prix, photos et livraisons. Les produits illégaux, dangereux ou contrefaits sont interdits. Les informations de vos clients (nom, téléphone, adresse) servent uniquement à traiter leurs commandes. Une boutique signalée ou non conforme peut être suspendue.</p></details>
+    <label style="display:flex;gap:8px;align-items:flex-start;font-weight:normal"><input id="iCgu" type="checkbox" required style="width:auto;margin-top:3px"> <span>J'accepte ces conditions</span></label>
     <button class="primary full" type="submit">Créer mon compte</button>
     <p class="muted" id="iMessage"></p>
     <hr><button class="light full" type="button" id="versConnexion">J'ai déjà un compte</button>
@@ -1238,9 +1246,31 @@ async function chargerAdmin(silencieux){
   if(error)({data,error}=await supabaseClient.from("boutiques").select("*").order("cree_le",{ascending:false}));
   if(error){if(!silencieux)zone.innerHTML='<div class="empty">Impossible de charger : '+esc(messageErreur(error))+'</div>';return}
   boutiquesAdmin=data||[];
-  const n=boutiquesAdmin.filter(b=>b.statut==="en_attente").length;
+  const rs=await supabaseClient.from("signalements").select("*").order("cree_le",{ascending:false}).limit(200);
+  signalementsAdmin=rs.error?[]:(rs.data||[]);
+  const n=boutiquesAdmin.filter(b=>b.statut==="en_attente").length+signalementsAdmin.filter(x=>!x.traite).length;
   document.getElementById("badgeAdmin").textContent=n?String(n):"";
   afficherAdmin();
+  afficherSignalements();
+}
+function afficherSignalements(){
+  const zone=document.getElementById("listeSignalements");if(!zone)return;
+  if(!signalementsAdmin.length){zone.innerHTML='<div class="empty">Aucun signalement.</div>';return}
+  zone.innerHTML=signalementsAdmin.map(x=>{
+    const b=boutiquesAdmin.find(y=>String(y.id)===String(x.boutique_id))||{};
+    let actions=b.whatsapp?waButton(b.whatsapp,"Bonjour, ici l'administrateur. Votre boutique « "+(b.nom||"")+" » a reçu un signalement : "+x.motif+"."):"";
+    if(!x.traite)actions+=`<button class="success smallbtn" type="button" onclick="traiterSignalement('${esc(x.id)}')">Marquer traité</button>`;
+    if(b.id&&b.statut!=="bloquee")actions+=`<button class="danger smallbtn" type="button" onclick="changerStatutBoutique('${esc(b.id)}','bloquee')">Suspendre la boutique</button>`;
+    return `<div class="item"><b>${esc(b.nom||"Boutique supprimée")}</b> <span class="pill ${x.traite?"online":"attente"}">${x.traite?"Traité":"À traiter"}</span>
+      <p><b>Motif :</b> ${esc(x.motif)}</p>${x.message?`<p class="muted">${esc(x.message)}</p>`:""}
+      <p class="muted">${x.contact?"Contact du client : "+esc(x.contact)+" · ":""}${esc(x.cree_le?new Date(x.cree_le).toLocaleDateString("fr-FR"):"")}</p>
+      <div class="actions">${actions}</div></div>`;
+  }).join("");
+}
+async function traiterSignalement(id){
+  const {data,error}=await supabaseClient.from("signalements").update({traite:true}).eq("id",id).select();
+  if(error||!data||!data.length){alert("Modification impossible.");return}
+  await chargerAdmin(true);
 }
 function afficherAdmin(){
   const zone=document.getElementById("listeBoutiques");

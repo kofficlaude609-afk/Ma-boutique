@@ -199,6 +199,8 @@ hr{border:0;border-top:1px solid #e2e8f0;margin:14px 0}
 <label>Nom de la boutique *</label><input id="mbNom" maxlength="80">
 <label>Ville</label><input id="mbVille" maxlength="80" placeholder="Ex. Abidjan">
 <label>Numéro WhatsApp de la boutique *</label><input id="mbWhatsapp" type="tel" placeholder="Ex. 0707070707">
+<label>Frais de livraison à domicile (FCFA)</label><input id="mbFrais" type="number" min="0" placeholder="Ex. 1500">
+<p class="muted">Ce montant est ajouté à la commande du client en cas de livraison à domicile. Laissez vide pour « à confirmer », mettez 0 pour une livraison gratuite.</p>
 <label>Présentation</label><textarea id="mbDescription" maxlength="400" placeholder="Ce que vous vendez, vos zones de livraison..."></textarea>
 <button class="primary full" type="button" onclick="enregistrerMaBoutique()">Enregistrer ma boutique</button>
 </div>
@@ -868,7 +870,7 @@ function afficherCommandesEnLigne(){
       <p><b>Ville :</b> ${esc(c.client_ville||"Non précisée")}</p>
       <p><b>Adresse :</b> ${esc(c.client_adresse||"Non précisée")}</p>
       <hr><b>Articles commandés</b>${details||'<p class="muted">Détail des articles indisponible.</p>'}
-      <p><b>Total :</b> ${money(c.total)}</p>
+      <p><b>Total :</b> ${money(c.total)}${Number(c.frais_livraison)>0?" (dont livraison "+money(c.frais_livraison)+")":(c.frais_livraison==null&&c.livraison==="domicile"?" (livraison à confirmer)":"")}</p>
       <p><b>Livraison :</b> ${esc(c.livraison||"Non précisée")} · <b>Paiement :</b> ${esc(c.paiement||"Non précisé")}</p>
       <p class="muted">${esc(date)}</p>${actions?`<div class="actions">${actions}</div>`:""}
     </div>`;
@@ -1105,7 +1107,7 @@ function remplirMaBoutique(){
   const st=maBoutique.statut;
   s.textContent=(LIBELLE_STATUT[st]||st)+(st==="en_attente"?" — l'administrateur doit encore valider votre boutique.":st==="bloquee"?" — contactez l'administrateur.":" — visible des clients.");
   s.className="banniere "+(st==="validee"?"ok":st==="bloquee"?"bloquee":"attente");
-  mbNom.value=maBoutique.nom||"";mbVille.value=maBoutique.ville||"";mbWhatsapp.value=maBoutique.whatsapp||"";mbDescription.value=maBoutique.description||"";
+  mbNom.value=maBoutique.nom||"";mbVille.value=maBoutique.ville||"";mbWhatsapp.value=maBoutique.whatsapp||"";mbDescription.value=maBoutique.description||"";mbFrais.value=maBoutique.frais_livraison==null?"":maBoutique.frais_livraison;
 }
 function lireChampsBoutique(p){
   const g=n=>document.getElementById(p+n).value.trim();
@@ -1123,6 +1125,9 @@ async function enregistrerMaBoutique(){
   if(!maBoutique||modeHorsLigne){alert(modeHorsLigne?MSG_HORS_LIGNE:"Aucune boutique.");return}
   try{
     const infos=lireChampsBoutique("mb");
+    const f=mbFrais.value.trim();
+    if(f!==""&&(!(Number(f)>=0)))throw new Error("Les frais de livraison doivent être un nombre positif.");
+    infos.frais_livraison=f===""?null:Math.round(Number(f));
     const {data,error}=await supabaseClient.from("boutiques").update(infos).eq("id",maBoutique.id).select().single();
     if(error)throw error;
     maBoutique=data;sauvegarderSessionLocale();afficherInfosCompte();remplirMaBoutique();

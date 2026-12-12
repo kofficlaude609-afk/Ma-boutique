@@ -37,6 +37,17 @@ main{padding:17px 15px 35px;max-width:900px;margin:auto}
 #tabs button i{font-style:normal;font-size:21px;line-height:1.1}
 #tabs button.on{color:var(--blue);font-weight:bold}
 #tabs .badge{position:absolute;top:3px;left:56%}
+.chat-notice{background:#fff7ed;color:#9a3412;border-radius:10px;padding:9px 11px;font-size:12px;line-height:1.5;margin:6px 0 10px}
+.chat-box{height:46vh;min-height:200px;overflow-y:auto;background:#f1f5f9;border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:7px}
+.bulle{max-width:80%;padding:8px 11px;border-radius:14px;font-size:14px;line-height:1.4;overflow-wrap:anywhere;white-space:pre-wrap}
+.bulle small{display:block;font-size:10px;opacity:.65;margin-top:3px}
+.bulle.moi{align-self:flex-end;background:var(--blue);color:#fff;border-bottom-right-radius:4px}
+.bulle.autre{align-self:flex-start;background:#fff;color:var(--navy);border-bottom-left-radius:4px;box-shadow:0 1px 4px #0f172a14}
+.chat-send{display:flex;gap:8px;margin-top:10px;align-items:flex-end}
+.chat-send textarea{flex:1;min-height:44px}
+.chat-send button{width:auto;margin:0;padding:12px 16px}
+.chatrow{display:flex;justify-content:space-between;gap:8px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0;background:#fff;cursor:pointer;font-size:14px}
+.chatrow small{color:var(--muted);display:block;margin-top:2px}
 .mini-cart{width:34px;height:34px;border-radius:10px;background:var(--blue);color:#fff;display:grid;place-items:center;font-size:16px;flex:none}
 .price-row{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:2px}
 .low{font-size:11px;color:#c2410c;font-weight:bold;margin:3px 2px 0}
@@ -141,7 +152,7 @@ button{cursor:pointer}
  <div class="section-heading"><h3>Produits disponibles</h3><small id="productCount"></small></div>
  <div id="products" class="grid"></div>
 </main>
-<div id="tabs"><button id="tabHome" class="on" type="button"><i>🏠</i>Accueil</button><button id="openCart" type="button"><i>🛒</i>Panier<span class="badge" id="cartCount" style="display:none">0</span></button><button id="openAccount" type="button"><i>👤</i><span id="accLabel">Mon compte</span></button></div>
+<div id="tabs"><button id="tabHome" class="on" type="button"><i>🏠</i>Accueil</button><button id="openCart" type="button"><i>🛒</i>Panier<span class="badge" id="cartCount" style="display:none">0</span></button><button id="openAccount" type="button"><i>👤</i><span id="accLabel">Mon compte</span><span class="badge" id="accBadge" style="display:none">0</span></button></div>
 <footer>ASSISTANTE COMMERCIALE · Espace client<br><a href="#" id="openCgu">Conditions d'utilisation</a> · <a href="#" id="openPrivacy">Confidentialité</a></footer>
 
 <div id="productModal" class="modal"><div class="modal-content">
@@ -155,12 +166,22 @@ button{cursor:pointer}
  <label class="modal-label" for="quantity">Quantité</label><input id="quantity" type="number" min="1" value="1">
  <button class="primary" id="addToCart">Ajouter au panier 🛒</button>
  <button class="secondary" id="favBtn" type="button">🤍 Ajouter aux favoris</button>
+ <button class="secondary" id="chatFromProduct" type="button">💬 Écrire à la boutique</button>
  <button class="secondary" id="reportFromProduct" type="button">🚩 Signaler cette boutique</button>
 </div></div>
 
 <div id="legalModal" class="modal"><div class="modal-content">
  <button class="close" id="closeLegal" aria-label="Fermer">×</button><div style="clear:both"></div>
  <div id="legalBody"></div>
+</div></div>
+
+<div id="chatModal" class="modal"><div class="modal-content">
+ <button class="close" id="closeChat" aria-label="Fermer">×</button><div style="clear:both"></div>
+ <h2 id="chatTitle">Discussion</h2>
+ <div class="chat-notice">🔒 Pour votre sécurité : ne payez jamais à l'avance à un vendeur que vous ne connaissez pas. Payez à la livraison, après avoir vérifié le produit.</div>
+ <div id="chatMsgs" class="chat-box"></div>
+ <div class="chat-send"><textarea id="chatText" rows="1" maxlength="1000" placeholder="Écrivez votre message..."></textarea><button class="primary" id="chatSend" type="button">Envoyer</button></div>
+ <p class="msg" id="chatState"></p>
 </div></div>
 
 <div id="reviewModal" class="modal"><div class="modal-content">
@@ -231,6 +252,8 @@ button{cursor:pointer}
  <div id="accUser" style="display:none">
   <h2>Bonjour <span id="accName"></span> 👋</h2>
   <p class="modal-intro" id="accEmail"></p>
+  <div class="section-heading"><h3>Mes messages</h3></div>
+  <div id="myChats"><p class="msg">Aucune discussion pour le moment.</p></div>
   <div class="section-heading"><h3>Mes commandes</h3><button class="link" type="button" id="refreshOrders">Actualiser</button></div>
   <div id="myOrders"></div>
   <h3>Mes informations</h3>
@@ -447,7 +470,7 @@ function renderShopBanner(){
   ${b.description?`<div>${escapeHTML(b.description)}</div>`:""}
   <div class="stock">${notesBoutiques[String(b.id)]?"⭐ "+notesBoutiques[String(b.id)].moy+"/5 ("+notesBoutiques[String(b.id)].nb+" avis)":"⭐ Pas encore d'avis"}</div>
   <div class="stock">🚚 Livraison à domicile : ${b.frais==null?"frais à confirmer":(b.frais>0?money(b.frais):"gratuite")}</div>
-  <div class="actions">${wa?`<a href="https://wa.me/${escapeHTML(wa)}" target="_blank" rel="noopener">Contacter sur WhatsApp</a>`:""}<button type="button" id="allShops">Voir toutes les boutiques</button><button type="button" id="reviewsBtn" data-reviews="${escapeHTML(b.id)}">⭐ Avis</button><button type="button" id="reportShopBtn" data-report="${escapeHTML(b.id)}">🚩 Signaler cette boutique</button></div></div>`;
+  <div class="actions">${wa?`<a href="https://wa.me/${escapeHTML(wa)}" target="_blank" rel="noopener">Contacter sur WhatsApp</a>`:""}<button type="button" id="allShops">Voir toutes les boutiques</button><button type="button" id="chatBtn" data-chat="${escapeHTML(b.id)}">💬 Écrire</button><button type="button" id="reviewsBtn" data-reviews="${escapeHTML(b.id)}">⭐ Avis</button><button type="button" id="reportShopBtn" data-report="${escapeHTML(b.id)}">🚩 Signaler cette boutique</button></div></div>`;
 }
 document.getElementById("shops").addEventListener("click",e=>{
  const button=e.target.closest("[data-shop-id]");if(!button)return;
@@ -455,6 +478,7 @@ document.getElementById("shops").addEventListener("click",e=>{
  renderAll();
 });
 document.getElementById("shopBanner").addEventListener("click",e=>{
+ const ch=e.target.closest("[data-chat]");if(ch){openChat(ch.dataset.chat);return;}
  const rv=e.target.closest("[data-reviews]");if(rv){openReviews(rv.dataset.reviews);return;}
  const r=e.target.closest("[data-report]");if(r){openReport(r.dataset.report);return;}
  if(e.target.closest("#allShops")){selectedShop=null;renderAll();}
@@ -655,7 +679,72 @@ document.getElementById("continueShopping").addEventListener("click",()=>{docume
 document.getElementById("closeProduct").addEventListener("click",closeProduct);
 document.getElementById("cartTop").addEventListener("click",()=>document.getElementById("openCart").click());
 document.getElementById("tabHome").addEventListener("click",()=>window.scrollTo({top:0,behavior:"smooth"}));
+document.getElementById("chatFromProduct").addEventListener("click",()=>{if(selectedProduct&&selectedProduct.boutiqueId)openChat(selectedProduct.boutiqueId);});
 document.getElementById("reportFromProduct").addEventListener("click",()=>{if(selectedProduct&&selectedProduct.boutiqueId)openReport(selectedProduct.boutiqueId);});
+
+/* ===== Chat avec la boutique ===== */
+let chatConv=null,chatTimer=null,mesChats=[];
+function heureMsg(d){return new Date(d).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"});}
+async function openChat(boutiqueId){
+ const b=boutiques.find(x=>String(x.id)===String(boutiqueId));if(!b)return;
+ if(!utilisateur){
+  document.getElementById("productModal").style.display="none";
+  alert("Pour écrire à une boutique, connectez-vous ou créez un compte gratuit (bouton « Mon compte »).");
+  ouvrirCompte();return;
+ }
+ const {data,error}=await supabaseClient.rpc("ouvrir_conversation",{p_boutique:b.id});
+ if(error){alert(error.message||"Impossible d'ouvrir la discussion.");return;}
+ ouvrirConversation(data,b.nom);
+}
+function ouvrirConversation(id,nomBoutique){
+ chatConv=id;
+ document.getElementById("chatTitle").textContent="💬 "+nomBoutique;
+ document.getElementById("chatMsgs").innerHTML='<p class="msg">Chargement...</p>';
+ document.getElementById("chatText").value="";document.getElementById("chatState").textContent="";
+ document.getElementById("productModal").style.display="none";
+ document.getElementById("accountModal").style.display="none";
+ document.getElementById("chatModal").style.display="block";
+ chargerMessages(true);
+ clearInterval(chatTimer);chatTimer=setInterval(()=>{if(!document.hidden&&chatConv)chargerMessages(false);},5000);
+}
+async function chargerMessages(descendre){
+ if(!chatConv)return;
+ const id=chatConv;
+ const {data,error}=await supabaseClient.from("messages").select("auteur,texte,cree_le").eq("conversation_id",id).order("cree_le",{ascending:true}).limit(300);
+ if(id!==chatConv)return;
+ const box=document.getElementById("chatMsgs");
+ if(error){box.innerHTML='<p class="msg">Impossible de charger les messages.</p>';return;}
+ const bas=descendre||box.scrollHeight-box.scrollTop-box.clientHeight<60;
+ box.innerHTML=(data&&data.length)?data.map(m=>`<div class="bulle ${m.auteur==="client"?"moi":"autre"}">${escapeHTML(m.texte)}<small>${heureMsg(m.cree_le)}</small></div>`).join(""):'<p class="msg">Écrivez votre premier message à la boutique.</p>';
+ if(bas)box.scrollTop=box.scrollHeight;
+ supabaseClient.rpc("marquer_lu",{p_conversation:id}).then(()=>chargerMesConversations());
+}
+async function envoyerMessageChat(){
+ const t=document.getElementById("chatText"),st=document.getElementById("chatState"),btn=document.getElementById("chatSend");
+ const texte=t.value.trim();if(!texte||!chatConv)return;
+ btn.disabled=true;st.textContent="";
+ const {error}=await supabaseClient.rpc("envoyer_message",{p_conversation:chatConv,p_texte:texte});
+ btn.disabled=false;
+ if(error){st.textContent=error.message||"Envoi impossible.";return;}
+ t.value="";await chargerMessages(true);
+}
+document.getElementById("chatSend").addEventListener("click",envoyerMessageChat);
+document.getElementById("chatText").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();envoyerMessageChat();}});
+document.getElementById("closeChat").addEventListener("click",()=>{document.getElementById("chatModal").style.display="none";chatConv=null;clearInterval(chatTimer);chargerMesConversations();});
+async function chargerMesConversations(){
+ if(!utilisateur||!supabaseClient){mesChats=[];majBadgeMessages();return;}
+ const {data,error}=await supabaseClient.from("conversations").select("id,boutique_id,dernier_message,dernier_le,non_lu_client").eq("client_id",utilisateur.id).order("dernier_le",{ascending:false});
+ mesChats=error?[]:(data||[]);
+ majBadgeMessages();
+}
+function majBadgeMessages(){
+ const n=mesChats.reduce((s,c)=>s+Number(c.non_lu_client||0),0);
+ const b=document.getElementById("accBadge");if(b){b.textContent=n;b.style.display=n?"":"none";}
+ const el=document.getElementById("myChats");if(!el)return;
+ el.innerHTML=mesChats.length?mesChats.map(c=>{const sh=boutiques.find(x=>String(x.id)===String(c.boutique_id));return `<div class="chatrow" data-conv="${escapeHTML(c.id)}" data-nom="${escapeHTML(sh?sh.nom:"Boutique")}"><div><b>🏪 ${escapeHTML(sh?sh.nom:"Boutique")}</b><small>${escapeHTML(c.dernier_message||"Nouvelle discussion")}</small></div>${c.non_lu_client>0?`<span class="badge">${c.non_lu_client}</span>`:""}</div>`}).join(""):'<p class="msg">Aucune discussion pour le moment. Ouvrez une boutique et appuyez sur « 💬 Écrire ».</p>';
+}
+document.getElementById("myChats").addEventListener("click",e=>{const r=e.target.closest("[data-conv]");if(r)ouvrirConversation(r.dataset.conv,r.dataset.nom);});
+setInterval(()=>{if(utilisateur&&!document.hidden)chargerMesConversations();},30000);
 
 /* ===== Avis et notes ===== */
 let reviewShopId=null,reviewNote=0;
@@ -1016,6 +1105,7 @@ async function apresConnexionClient(user){
  await chargerProfil();
  afficherCompte();voirCompte("user");
  chargerMesCommandes();
+ chargerMesConversations();
  synchroFavoris();
 }
 function nomBoutique(id){const b=boutiques.find(x=>String(x.id)===String(id));return b?b.nom:"Boutique";}
@@ -1113,7 +1203,7 @@ $("profileForm").addEventListener("submit",async e=>{
 });
 $("logoutBtn").addEventListener("click",async()=>{
  try{await supabaseClient.auth.signOut();}catch(e){}
- utilisateur=null;profil=null;mesCommandes=[];
+ utilisateur=null;profil=null;mesCommandes=[];mesChats=[];majBadgeMessages();
  ["customerName","customerPhone","customerCity","customerAddress"].forEach(k=>{if($(k))$(k).value="";});
  majBoutonCompte();voirCompte("guest");voirOngletCompte("login");
 });

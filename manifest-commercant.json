@@ -1,0 +1,17 @@
+{
+  "name": "Assistante Commerciale - Espace commerçant",
+  "short_name": "Ma Caisse",
+  "description": "Gérez votre boutique : produits, stocks, commandes et ventes.",
+  "start_url": "./Commercant.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f1f5f9",
+  "theme_color": "#172554",
+  "lang": "fr",
+  "icons": [
+    {"src": "icon-commercant-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icon-commercant-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icon-commercant-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

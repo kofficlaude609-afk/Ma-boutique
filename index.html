@@ -89,6 +89,11 @@ button{cursor:pointer}
 .shop-banner a,.shop-banner button{flex:1;min-width:130px;text-align:center;text-decoration:none;padding:10px;border-radius:9px;border:0;font-size:13px;font-weight:bold}
 .shop-banner a{background:#16a34a;color:white}.shop-banner button{background:#e2e8f0;color:var(--navy)}
 .shop-tag{font-size:12px;color:var(--muted);margin-top:6px;line-height:1.4}
+.link{background:none;border:0;color:var(--blue);font-size:14px;padding:6px 0;text-decoration:underline}
+.msg{font-size:13px;color:var(--muted);line-height:1.5;margin:8px 0}
+.order{border:1px solid var(--line);border-radius:12px;padding:12px;margin:10px 0;background:#fff;font-size:14px;line-height:1.5}
+.order .st{display:inline-block;border-radius:20px;padding:3px 10px;font-size:12px;font-weight:bold}
+.order p{margin:5px 0}
 @media(min-width:600px){main{padding-top:22px}.grid{grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:15px}.card{padding:13px}.photo{height:130px}.thumb{height:58px}}
 </style>
 </head>
@@ -109,6 +114,7 @@ button{cursor:pointer}
   <span class="search-icon">⌕</span>
   <input id="search" class="search" placeholder="Rechercher un produit ou un code..." aria-label="Rechercher un produit">
  </div>
+ <button class="secondary" id="openAccount" style="margin:0 0 10px">👤 Se connecter / Mon compte</button>
  <button class="cart-button" id="openCart">🛒 Mon panier (<span id="cartCount">0</span>)</button>
  <div class="section-heading"><h3>Boutiques</h3><small id="shopCount"></small></div>
  <div id="shops" class="shops"></div>
@@ -130,6 +136,60 @@ button{cursor:pointer}
  <div class="variant-stock" id="detailStock"></div>
  <label class="modal-label" for="quantity">Quantité</label><input id="quantity" type="number" min="1" value="1">
  <button class="primary" id="addToCart">Ajouter au panier 🛒</button>
+</div></div>
+
+<div id="accountModal" class="modal"><div class="modal-content">
+ <button class="close" id="closeAccount" aria-label="Fermer">×</button><div style="clear:both"></div>
+ <div id="accGuest">
+  <h2>Mon compte</h2>
+  <p class="modal-intro">Créez un compte gratuit pour suivre vos commandes et ne plus retaper vos informations. Vous pouvez aussi commander sans compte.</p>
+  <div class="categories"><button class="category active" id="tabLogin" type="button">Connexion</button><button class="category" id="tabSignup" type="button">Créer un compte</button></div>
+  <form id="loginForm">
+   <div class="form-group"><label for="lgEmail">Adresse e-mail</label><input id="lgEmail" type="email" required autocomplete="username"></div>
+   <div class="form-group"><label for="lgPass">Mot de passe</label><input id="lgPass" type="password" required autocomplete="current-password"></div>
+   <button class="primary" type="submit">Se connecter</button>
+   <button class="link" type="button" id="forgotLink">Mot de passe oublié ?</button>
+   <p class="msg" id="loginMsg"></p>
+  </form>
+  <form id="signupForm" style="display:none">
+   <div class="form-group"><label for="suNom">Nom complet *</label><input id="suNom" required maxlength="100"></div>
+   <div class="form-group"><label for="suTel">Numéro WhatsApp *</label><input id="suTel" type="tel" required maxlength="20"></div>
+   <div class="form-group"><label for="suVille">Ville</label><input id="suVille" maxlength="100"></div>
+   <div class="form-group"><label for="suEmail">Adresse e-mail *</label><input id="suEmail" type="email" required autocomplete="username"></div>
+   <div class="form-group"><label for="suPass">Mot de passe * (6 caractères minimum)</label><input id="suPass" type="password" minlength="6" required autocomplete="new-password"></div>
+   <button class="primary" type="submit">Créer mon compte</button>
+   <p class="msg" id="signupMsg"></p>
+  </form>
+  <form id="forgotForm" style="display:none">
+   <p class="modal-intro">Entrez votre adresse e-mail : nous vous envoyons un lien pour choisir un nouveau mot de passe.</p>
+   <div class="form-group"><label for="fgEmail">Adresse e-mail</label><input id="fgEmail" type="email" required></div>
+   <button class="primary" type="submit">Envoyer le lien</button>
+   <button class="link" type="button" id="forgotBack">Retour à la connexion</button>
+   <p class="msg" id="forgotMsg"></p>
+  </form>
+ </div>
+ <form id="accReset" style="display:none">
+  <h2>Nouveau mot de passe</h2>
+  <div class="form-group"><label for="rsPass">Nouveau mot de passe (6 caractères minimum)</label><input id="rsPass" type="password" minlength="6" required autocomplete="new-password"></div>
+  <button class="primary" type="submit">Enregistrer</button>
+  <p class="msg" id="resetMsg"></p>
+ </form>
+ <div id="accUser" style="display:none">
+  <h2>Bonjour <span id="accName"></span> 👋</h2>
+  <p class="modal-intro" id="accEmail"></p>
+  <div class="section-heading"><h3>Mes commandes</h3><button class="link" type="button" id="refreshOrders">Actualiser</button></div>
+  <div id="myOrders"></div>
+  <h3>Mes informations</h3>
+  <form id="profileForm">
+   <div class="form-group"><label for="pfNom">Nom complet</label><input id="pfNom" maxlength="100"></div>
+   <div class="form-group"><label for="pfTel">Numéro WhatsApp</label><input id="pfTel" type="tel" maxlength="20"></div>
+   <div class="form-group"><label for="pfVille">Ville</label><input id="pfVille" maxlength="100"></div>
+   <div class="form-group"><label for="pfAdresse">Adresse de livraison</label><textarea id="pfAdresse" rows="2" maxlength="300"></textarea></div>
+   <button class="primary" type="submit">Enregistrer mes informations</button>
+   <p class="msg" id="profileMsg"></p>
+  </form>
+  <button class="secondary" id="logoutBtn" type="button">Se déconnecter</button>
+ </div>
 </div></div>
 
 <div id="cartModal" class="modal"><div class="modal-content">
@@ -535,6 +595,7 @@ function openCheckout(){
  refreshCartPrices();
  if(!cart.length){alert("Votre panier est vide.");return;}
  commandeEnvoyee=false;
+ if(typeof prefillCheckout==="function")prefillCheckout();
  updateSummary();
  document.getElementById("orderResult").style.display="none";
  document.getElementById("checkoutForm").style.display="block";
@@ -616,7 +677,8 @@ document.getElementById("checkoutForm").addEventListener("submit",async e=>{
   commandeEnvoyee=true;
   clearDrafts();
   synchroniserProduits();
-  document.getElementById("orderMessage").textContent="Votre commande a bien été transmise"+(shopsSent>1?" ("+shopsSent+" boutiques : une commande par boutique)":" au commerçant")+". Vous pouvez maintenant terminer.";
+  if(utilisateur)chargerMesCommandes();
+  document.getElementById("orderMessage").textContent="Votre commande a bien été transmise"+(shopsSent>1?" ("+shopsSent+" boutiques : une commande par boutique)":" au commerçant")+". "+(utilisateur?"Suivez son état dans « Mon compte ». ":"Astuce : créez un compte pour suivre vos commandes. ")+"Vous pouvez maintenant terminer.";
   document.getElementById("orderMessage").style.background="#dcfce7";
   document.getElementById("orderMessage").style.color="#166534";
   document.getElementById("finishOrder").textContent="Terminer";
@@ -676,6 +738,173 @@ window.addEventListener("storage",e=>{
 window.addEventListener("focus",synchroniserProduits);
 applyDelivery("domicile");
 renderAll();renderCartCount();
+/* ===== COMPTE CLIENT ===== */
+const RETOUR_RECUPERATION=/type=recovery/.test(location.hash+location.search);
+const RETOUR_ERREUR=/error_code=|error_description=/.test(location.hash+location.search);
+let utilisateur=null,profil=null,mesCommandes=[];
+const STATUTS={"En attente":["⏳","En attente du commerçant","#fef3c7","#92400e"],"Confirmée":["✅","Confirmée","#dcfce7","#166534"],"Livrée":["📦","Livrée","#dbeafe","#1e40af"],"Refusée":["❌","Refusée","#fee2e2","#991b1b"]};
+const $=id=>document.getElementById(id);
+function erreurAuth(e){
+ const m=String((e&&e.message)||e||"erreur");
+ if(/Invalid login credentials/i.test(m))return "E-mail ou mot de passe incorrect.";
+ if(/Email not confirmed/i.test(m))return "Confirmez d'abord votre adresse e-mail.";
+ if(/already registered|already been registered/i.test(m))return "Cette adresse e-mail est déjà utilisée. Connectez-vous.";
+ if(/Failed to fetch|NetworkError|Load failed/i.test(m))return "Pas de connexion internet.";
+ if(/rate limit/i.test(m))return "Trop de tentatives. Patientez quelques minutes.";
+ return m;
+}
+function voirCompte(vue){
+ $("accGuest").style.display=vue==="guest"?"block":"none";
+ $("accReset").style.display=vue==="reset"?"block":"none";
+ $("accUser").style.display=vue==="user"?"block":"none";
+}
+function voirOngletCompte(tab){
+ $("loginForm").style.display=tab==="login"?"block":"none";
+ $("signupForm").style.display=tab==="signup"?"block":"none";
+ $("forgotForm").style.display=tab==="forgot"?"block":"none";
+ $("tabLogin").classList.toggle("active",tab!=="signup");
+ $("tabSignup").classList.toggle("active",tab==="signup");
+}
+function majBoutonCompte(){
+ $("openAccount").textContent=utilisateur?"👤 "+((profil&&profil.nom)||"Mon compte")+" · mes commandes":"👤 Se connecter / Mon compte";
+}
+function afficherCompte(){
+ $("accName").textContent=(profil&&profil.nom)||"";
+ $("accEmail").textContent=utilisateur?(utilisateur.email||""):"";
+ $("pfNom").value=(profil&&profil.nom)||"";$("pfTel").value=(profil&&profil.telephone)||"";
+ $("pfVille").value=(profil&&profil.ville)||"";$("pfAdresse").value=(profil&&profil.adresse)||"";
+ majBoutonCompte();
+}
+async function chargerProfil(){
+ profil=null;
+ try{
+  const {data,error}=await supabaseClient.from("clients_profils").select("*").eq("id",utilisateur.id).maybeSingle();
+  if(!error)profil=data;
+ }catch(e){}
+}
+async function apresConnexionClient(user){
+ utilisateur=user;
+ await chargerProfil();
+ afficherCompte();voirCompte("user");
+ chargerMesCommandes();
+}
+function nomBoutique(id){const b=boutiques.find(x=>String(x.id)===String(id));return b?b.nom:"Boutique";}
+function renderMesCommandes(){
+ const zone=$("myOrders");
+ if(!mesCommandes.length){zone.innerHTML='<div class="empty"><div class="empty-icon">🛍️</div>Vous n\'avez pas encore passé de commande avec ce compte.</div>';return;}
+ zone.innerHTML=mesCommandes.map(c=>{
+  const st=STATUTS[c.statut]||["•",c.statut||"En attente","#e2e8f0","#334155"];
+  const arts=(Array.isArray(c.articles)?c.articles:[]).map(a=>`<p>• ${escapeHTML(a.produit_nom||"Produit")}${a.taille||a.couleur?" ("+escapeHTML([a.taille,a.couleur].filter(Boolean).join(" / "))+")":""} × ${Number(a.quantite)||0}</p>`).join("");
+  const frais=Number(c.frais_livraison)>0?" (dont livraison "+money(c.frais_livraison)+")":(c.frais_livraison==null&&c.livraison==="domicile"?" (livraison à confirmer)":"");
+  return `<div class="order"><b>🏪 ${escapeHTML(nomBoutique(c.boutique_id))}</b><br>
+   <span class="st" style="background:${st[2]};color:${st[3]}">${st[0]} ${escapeHTML(st[1])}</span>
+   ${arts}<p><b>Total : ${money(c.total)}</b>${escapeHTML(frais)}</p>
+   <p class="stock">${c.cree_le?new Date(c.cree_le).toLocaleString("fr-FR"):""}</p></div>`;
+ }).join("");
+}
+async function chargerMesCommandes(){
+ if(!utilisateur||!supabaseClient)return;
+ try{
+  const {data,error}=await supabaseClient.from("commandes").select("id,boutique_id,articles,total,frais_livraison,livraison,statut,cree_le").eq("client_id",utilisateur.id).order("cree_le",{ascending:false}).limit(30);
+  if(error)throw error;
+  mesCommandes=data||[];renderMesCommandes();
+ }catch(e){$("myOrders").innerHTML='<div class="empty">Impossible de charger vos commandes : '+escapeHTML(erreurAuth(e))+'</div>';}
+}
+function prefillCheckout(){
+ if(!profil)return;
+ const m={customerName:profil.nom,customerPhone:profil.telephone,customerCity:profil.ville,customerAddress:profil.adresse};
+ for(const k in m){const el=$(k);if(el&&!el.value&&m[k])el.value=m[k];}
+}
+async function enregistrerProfil(infos){
+ const ligne={id:utilisateur.id,nom:infos.nom||null,telephone:infos.telephone||null,ville:infos.ville||null,adresse:infos.adresse||null,modifie_le:new Date().toISOString()};
+ const {error}=await supabaseClient.from("clients_profils").upsert(ligne,{onConflict:"id"});
+ if(error)throw error;
+ profil=ligne;afficherCompte();
+}
+function ouvrirCompte(){
+ $("accountModal").style.display="block";
+ if(utilisateur)chargerMesCommandes();
+}
+$("openAccount").addEventListener("click",ouvrirCompte);
+$("closeAccount").addEventListener("click",()=>{$("accountModal").style.display="none";});
+$("tabLogin").addEventListener("click",()=>voirOngletCompte("login"));
+$("tabSignup").addEventListener("click",()=>voirOngletCompte("signup"));
+$("forgotLink").addEventListener("click",()=>{$("fgEmail").value=$("lgEmail").value;voirOngletCompte("forgot");});
+$("forgotBack").addEventListener("click",()=>voirOngletCompte("login"));
+$("refreshOrders").addEventListener("click",chargerMesCommandes);
+
+$("loginForm").addEventListener("submit",async e=>{
+ e.preventDefault();const msg=$("loginMsg");
+ if(!supabaseClient){msg.textContent="Pas de connexion internet.";return;}
+ msg.textContent="Connexion en cours...";
+ const {data,error}=await supabaseClient.auth.signInWithPassword({email:$("lgEmail").value.trim(),password:$("lgPass").value});
+ if(error){msg.textContent=erreurAuth(error);return;}
+ $("lgPass").value="";msg.textContent="";
+ await apresConnexionClient(data.user);
+});
+$("signupForm").addEventListener("submit",async e=>{
+ e.preventDefault();const msg=$("signupMsg");
+ if(!supabaseClient){msg.textContent="Pas de connexion internet.";return;}
+ msg.textContent="Création du compte...";
+ const email=$("suEmail").value.trim();
+ const {data,error}=await supabaseClient.auth.signUp({email,password:$("suPass").value});
+ if(error){msg.textContent=erreurAuth(error);return;}
+ if(data.user&&Array.isArray(data.user.identities)&&data.user.identities.length===0){msg.textContent="Cette adresse e-mail est déjà utilisée. Connectez-vous.";return;}
+ if(!data.session){voirOngletCompte("login");$("lgEmail").value=email;$("loginMsg").textContent="Compte créé ! Confirmez votre adresse e-mail grâce au message reçu, puis connectez-vous.";return;}
+ utilisateur=data.user;
+ try{await enregistrerProfil({nom:$("suNom").value.trim(),telephone:$("suTel").value.trim(),ville:$("suVille").value.trim(),adresse:""});}catch(err){console.log(err);}
+ $("suPass").value="";msg.textContent="";
+ await apresConnexionClient(data.user);
+});
+$("forgotForm").addEventListener("submit",async e=>{
+ e.preventDefault();const msg=$("forgotMsg");
+ if(!supabaseClient){msg.textContent="Pas de connexion internet.";return;}
+ msg.textContent="Envoi en cours...";
+ const {error}=await supabaseClient.auth.resetPasswordForEmail($("fgEmail").value.trim(),{redirectTo:location.origin+location.pathname});
+ msg.textContent=error?erreurAuth(error):"Si cette adresse est enregistrée, un message vient d'être envoyé. Ouvrez-le et appuyez sur le lien (regardez aussi dans les spams).";
+});
+$("accReset").addEventListener("submit",async e=>{
+ e.preventDefault();const msg=$("resetMsg");
+ if($("rsPass").value.length<6){msg.textContent="6 caractères minimum.";return;}
+ msg.textContent="Enregistrement...";
+ const {data,error}=await supabaseClient.auth.updateUser({password:$("rsPass").value});
+ if(error){msg.textContent=erreurAuth(error);return;}
+ $("rsPass").value="";msg.textContent="";
+ try{history.replaceState(null,"",location.pathname);}catch(err){}
+ alert("Mot de passe modifié !");
+ await apresConnexionClient(data.user);
+});
+$("profileForm").addEventListener("submit",async e=>{
+ e.preventDefault();const msg=$("profileMsg");
+ try{
+  await enregistrerProfil({nom:$("pfNom").value.trim(),telephone:$("pfTel").value.trim(),ville:$("pfVille").value.trim(),adresse:$("pfAdresse").value.trim()});
+  msg.textContent="Informations enregistrées ✔";
+ }catch(err){msg.textContent="Enregistrement impossible : "+erreurAuth(err);}
+});
+$("logoutBtn").addEventListener("click",async()=>{
+ try{await supabaseClient.auth.signOut();}catch(e){}
+ utilisateur=null;profil=null;mesCommandes=[];
+ ["customerName","customerPhone","customerCity","customerAddress"].forEach(k=>{if($(k))$(k).value="";});
+ majBoutonCompte();voirCompte("guest");voirOngletCompte("login");
+});
+setInterval(()=>{if(utilisateur&&!document.hidden&&$("accountModal").style.display==="block")chargerMesCommandes();},60000);
+
+(async function demarrerCompte(){
+ if(!supabaseClient)return;
+ try{
+  const {data,error}=await supabaseClient.auth.getSession();
+  if(error)throw error;
+  if(data.session){
+   if(RETOUR_RECUPERATION){utilisateur=data.session.user;voirCompte("reset");$("accountModal").style.display="block";return;}
+   await apresConnexionClient(data.session.user);
+  }else if(RETOUR_ERREUR||RETOUR_RECUPERATION){
+   $("accountModal").style.display="block";voirCompte("guest");voirOngletCompte("login");
+   $("loginMsg").textContent="Ce lien n'est plus valable (il expire vite). Cliquez sur « Mot de passe oublié » pour en recevoir un nouveau.";
+   try{history.replaceState(null,"",location.pathname);}catch(err){}
+  }
+ }catch(e){console.log("Session :",e);}
+})();
+
 window.addEventListener("load",synchroniserProduits);
 /* Catalogue actualisé toutes les minutes (stock et nouveaux produits) */
 setInterval(()=>{if(!document.hidden)synchroniserProduits();},60000);

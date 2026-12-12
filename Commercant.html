@@ -1535,4 +1535,130 @@ async function apresConnexion(user){
   }
   maBoutique=boutique;
   if(!boutique&&!estAdmin){voirVue("Boutique");return}
-  await ouvrirEspac
+  await ouvrirEspace();
+}
+function terminerSession(){
+  estCommercant=false;sauvegardeAutoActive=false;utilisateur=null;maBoutique=null;estAdmin=false;modeHorsLigne=false;
+  conversationsBoutique=[];nbMessagesNonLus=0;threadId=null;clearInterval(threadTimer);
+  commandesEnLigne=[];boutiquesAdmin=[];vuAttente=null;
+  KEY=null;db=normalizeDB({});
+  resetProductForm();refreshAll();mettreAJourBadge();
+  document.getElementById("commandesEnLigne").innerHTML='<div class="empty">Connectez-vous pour voir les commandes en ligne.</div>';
+  document.getElementById("banniereBoutique").innerHTML="";
+  document.getElementById("navAdmin").style.display="none";
+  document.getElementById("sousTitre").textContent="Gestion simple de votre activité";
+  setEtatSauvegarde("Sauvegarde en ligne : connectez-vous.");
+  setEtatSynchro("");
+}
+async function seDeconnecter(){
+  try{if(supabaseClient)await supabaseClient.auth.signOut()}catch(e){}
+  try{localStorage.removeItem(CLE_SESSION_LOCALE)}catch(e){}
+  terminerSession();
+  voirVue("Connexion");
+  showPage("dashboard");
+}
+
+document.getElementById("boutonDeconnexion").onclick=()=>{if(confirm("Se déconnecter ?"))seDeconnecter()};
+document.getElementById("deconnexionAcces").onclick=seDeconnecter;
+document.getElementById("versInscription").onclick=()=>voirVue("Inscription");
+document.getElementById("versConnexion").onclick=()=>voirVue("Connexion");
+document.getElementById("versOubli").onclick=e=>{e.preventDefault();oEmail.value=cEmail.value;voirVue("Oubli")};
+document.getElementById("oRetour").onclick=()=>voirVue("Connexion");
+document.getElementById("vueOubli").onsubmit=async e=>{
+  e.preventDefault();
+  const msg=document.getElementById("oMessage");
+  if(!supabaseClient){msg.textContent=MSG_HORS_LIGNE;return}
+  msg.textContent="Envoi en cours...";
+  const retour=location.origin+location.pathname;
+  const {error}=await supabaseClient.auth.resetPasswordForEmail(oEmail.value.trim(),{redirectTo:retour});
+  msg.textContent=error?messageErreur(error):"Si cette adresse est enregistrée, un message vient d'être envoyé. Ouvrez-le et appuyez sur le lien. Pensez à regarder dans les courriers indésirables (spam).";
+};
+document.getElementById("vueNouveauMdp").onsubmit=async e=>{
+  e.preventDefault();
+  const msg=document.getElementById("nMessage");
+  if(nMdp.value.length<6){msg.textContent="6 caractères minimum.";return}
+  msg.textContent="Enregistrement...";
+  const {data,error}=await supabaseClient.auth.updateUser({password:nMdp.value});
+  if(error){msg.textContent=messageErreur(error);return}
+  nMdp.value="";
+  try{history.replaceState(null,"",location.pathname)}catch(err){}
+  alert("Mot de passe modifié !");
+  await apresConnexion(data.user);
+};
+boutonSynchroniser.onclick=()=>synchroniserTout(false);
+
+document.getElementById("vueConnexion").onsubmit=async e=>{
+  e.preventDefault();
+  const msg=document.getElementById("cMessage");
+  if(!supabaseClient){msg.textContent=MSG_HORS_LIGNE;return}
+  msg.textContent="Connexion en cours...";
+  const {data,error}=await supabaseClient.auth.signInWithPassword({email:cEmail.value.trim(),password:cMdp.value});
+  if(error){msg.textContent=messageErreur(error);return}
+  cMdp.value="";msg.textContent="";
+  await apresConnexion(data.user);
+};
+document.getElementById("vueInscription").onsubmit=async e=>{
+  e.preventDefault();
+  const msg=document.getElementById("iMessage");
+  if(!supabaseClient){msg.textContent=MSG_HORS_LIGNE;return}
+  let infos;
+  try{infos=lireChampsBoutique("i")}catch(err){msg.textContent=err.message;return}
+  const email=iEmail.value.trim();
+  msg.textContent="Création du compte...";
+  const {data,error}=await supabaseClient.auth.signUp({email,password:iMdp.value});
+  if(error){msg.textContent=messageErreur(error);return}
+  if(data.user&&Array.isArray(data.user.identities)&&data.user.identities.length===0){
+    msg.textContent="Cette adresse e-mail est déjà utilisée. Connectez-vous.";return;
+  }
+  ecrireJSON(CLE_INSCRIPTION,{email,infos}); // conservé jusqu'à la création de la boutique
+  iMdp.value="";
+  if(data.session){await apresConnexion(data.user);return}
+  voirVue("Connexion");
+  cEmail.value=email;
+  document.getElementById("cMessage").textContent="Compte créé ! Ouvrez le message de confirmation envoyé à votre adresse e-mail, puis connectez-vous ici : votre boutique sera créée automatiquement.";
+};
+document.getElementById("vueBoutique").onsubmit=async e=>{
+  e.preventDefault();
+  const msg=document.getElementById("bMessage");
+  try{
+    const infos=lireChampsBoutique("b");
+    msg.textContent="Création...";
+    maBoutique=await creerBoutique(infos);
+    msg.textContent="";
+    await ouvrirEspace();
+  }catch(err){msg.textContent=messageErreur(err)}
+};
+
+async function demarrerApplication(){
+  voirVue("Chargement");
+  if(!supabaseClient){
+    const loc=lireSessionLocale();
+    if(loc)return demarrerHorsLigne(loc);
+    voirVue("Connexion");document.getElementById("cMessage").textContent=MSG_HORS_LIGNE;return;
+  }
+  try{
+    let {data,error}=await supabaseClient.auth.getSession();
+    if(error)throw error;
+    if(RETOUR_RECUPERATION&&data.session){voirVue("NouveauMdp");return}
+    if(!data.session){
+      voirVue("Connexion");
+      if(RETOUR_ERREUR||RETOUR_RECUPERATION){
+        document.getElementById("cMessage").textContent="Ce lien n'est plus valable (il expire vite). Cliquez sur « Mot de passe oublié » pour en recevoir un nouveau.";
+        try{history.replaceState(null,"",location.pathname)}catch(err){}
+      }
+      return;
+    }
+    let user=data.session.user;
+    // Rafraîchit le jeton pour prendre en compte un changement de rôle (ex. administrateur)
+    try{const r=await supabaseClient.auth.refreshSession();if(r.data&&r.data.session)user=r.data.session.user}catch(e){}
+    await apresConnexion(user);
+  }catch(e){
+    const loc=lireSessionLocale();
+    if(loc)return demarrerHorsLigne(loc);
+    voirVue("Connexion");
+  }
+}
+demarrerApplication();
+</script>
+</body>
+</html>

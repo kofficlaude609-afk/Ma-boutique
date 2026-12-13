@@ -74,6 +74,21 @@ hr{border:0;border-top:1px solid #e2e8f0;margin:14px 0}
 #threadMsgs{height:50vh;min-height:220px;overflow-y:auto;background:#f1f5f9;border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:7px}
 .convrow{display:flex;justify-content:space-between;align-items:center;gap:8px;border:1px solid #e2e8f0;border-radius:12px;padding:11px 12px;margin:8px 0;background:#fff;cursor:pointer}
 .convrow small{display:block;color:#64748b;margin-top:2px;font-size:12px}
+.periodes{display:flex;gap:8px;overflow-x:auto;margin:0 0 12px}
+.periodes button{margin:0;background:#fff;color:#172554;border:1px solid #dbe3ef;border-radius:22px;padding:9px 15px;font-size:13px;white-space:nowrap}
+.periodes button.on{background:#1d4ed8;color:#fff;border-color:#1d4ed8}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.kpi{background:#fff;border-radius:16px;padding:13px;box-shadow:0 4px 14px #1e3a8a14}
+.kpi span{display:block;font-size:12px;color:#64748b}.kpi strong{display:block;font-size:18px;margin:5px 0 3px;color:#172554;overflow-wrap:anywhere}
+.kpi small{font-size:12px;font-weight:bold}.hausse{color:#15803d}.baisse{color:#b91c1c}.neutre{color:#64748b}
+.graphe{display:flex;align-items:flex-end;gap:3px;height:130px;padding-top:8px}
+.graphe div.col{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%}
+.graphe .barre{width:100%;background:linear-gradient(#3b82f6,#1d4ed8);border-radius:5px 5px 0 0;min-height:2px}
+.graphe .barre.vide{background:#e2e8f0}
+.axe{display:flex;justify-content:space-between;font-size:11px;color:#64748b;margin-top:4px}
+.ligne-stat{margin:10px 0}.ligne-stat .tete{display:flex;justify-content:space-between;gap:8px;font-size:14px}
+.ligne-stat .fond{background:#e2e8f0;border-radius:8px;height:8px;margin-top:5px;overflow:hidden}.ligne-stat .fond i{display:block;height:100%;background:#1d4ed8;border-radius:8px}
+.conseil{background:#eff6ff;border-left:4px solid #1d4ed8;border-radius:10px;padding:10px 12px;margin:8px 0;font-size:14px;line-height:1.45}
 .tuile .badge{position:absolute;top:6px;right:8px;margin:0}
 .stat.c1{background:linear-gradient(135deg,#1d4ed8,#3b82f6)}.stat.c2{background:linear-gradient(135deg,#0d9488,#2dd4bf)}.stat.c3{background:linear-gradient(135deg,#6d28d9,#8b5cf6)}.stat.c4{background:linear-gradient(135deg,#ea580c,#fb923c)}
 .stat.c5{background:linear-gradient(135deg,#172554,#1e40af)}.stat.c6{background:linear-gradient(135deg,#be123c,#f43f5e)}.stat.c7{background:linear-gradient(135deg,#15803d,#4ade80)}.stat.c8{background:linear-gradient(135deg,#a16207,#eab308)}
@@ -100,6 +115,7 @@ nav .feuille button.active{background:#1d4ed8;color:#fff}
 <button data-page="orders">Commandes<span class="badge" id="badgeCommandes"></span></button>
 <button data-page="sales">Enregistrer une vente</button>
 <button data-page="messages">Messages<span class="badge" id="badgeMessages"></span></button>
+<button data-page="stats">Statistiques</button>
 <button data-page="payments">Paiements</button>
 <button data-page="expenses">Dépenses</button>
 <button data-page="history">Historique des ventes</button>
@@ -117,6 +133,7 @@ nav .feuille button.active{background:#1d4ed8;color:#fff}
 <button class="tuile" data-go="orders" type="button"><i>📋</i>Commandes<span class="badge" id="badgeTuileCmd"></span></button>
 <button class="tuile" data-go="expenses" type="button"><i>💸</i>Dépenses et bénéfices</button>
 <button class="tuile" data-go="messages" type="button"><i>💬</i>Messages<span class="badge" id="badgeTuileMsg"></span></button>
+<button class="tuile" data-go="stats" type="button"><i>📊</i>Statistiques</button>
 <button class="tuile" data-go="history" type="button"><i>🕘</i>Historique</button>
 </div>
 <h3>Votre boutique en un coup d'œil</h3>
@@ -216,6 +233,21 @@ nav .feuille button.active{background:#1d4ed8;color:#fff}
 <p class="muted" id="saleStockInfo">Choisissez un produit pour voir le stock disponible.</p>
 <button class="success full" onclick="saveSale()">Valider la vente et diminuer le stock</button>
 </div>
+</section>
+
+<section id="stats">
+<h2>Statistiques</h2>
+<div class="periodes" id="periodesStats">
+<button type="button" data-j="7">7 jours</button><button type="button" data-j="30" class="on">30 jours</button><button type="button" data-j="90">3 mois</button><button type="button" data-j="0">Tout</button>
+</div>
+<div class="kpis" id="kpisStats"></div>
+<div class="card"><h3>Chiffre d'affaires</h3><div id="grapheStats"></div></div>
+<div class="card"><h3>💡 Ce que disent vos chiffres</h3><div id="conseilsStats"></div></div>
+<div class="card"><h3>Produits les plus vendus</h3><div id="topProduits"></div></div>
+<div class="card"><h3>Ventes par catégorie</h3><div id="parCategorie"></div></div>
+<div class="card"><h3>Meilleurs clients</h3><div id="topClients"></div></div>
+<div class="card"><h3>Produits à relancer</h3><p class="muted">En stock mais sans vente sur la période : pensez à une promotion ou à une publication.</p><div id="aRelancer"></div></div>
+<div class="card"><h3>Commandes en ligne</h3><div id="statsCommandes"></div></div>
 </section>
 
 <section id="messages">
@@ -365,6 +397,7 @@ function showPage(name){
   if(name==="sales")updateSaleVariants();
   if(name==="orders"&&typeof chargerCommandesEnLigne==="function")chargerCommandesEnLigne(false);
   if(name==="messages"&&typeof chargerConversations==="function")chargerConversations(false);
+  if(name==="stats"&&typeof afficherStats==="function")afficherStats();
   if(name!=="messages"&&typeof fermerThread==="function")fermerThread();
   if(name==="admin"&&typeof chargerAdmin==="function")chargerAdmin();
   if(name==="boutique"&&typeof remplirMaBoutique==="function")remplirMaBoutique();
@@ -654,6 +687,7 @@ document.getElementById("seuilStock").addEventListener("input",e=>{
 function refreshAll(){
   renderProducts();renderClients();fillClientSelects();renderOrders();renderClientDrafts();
   fillSaleProducts();updateSaleVariants();fillPaymentSelect();renderPayments();renderExpenses();renderSales();refreshDashboard();afficherStockBas();
+  if(document.getElementById("stats").classList.contains("active"))afficherStats();
   if(typeof afficherCommandesEnLigne==="function")afficherCommandesEnLigne();
 }
 document.getElementById("orderFilter").addEventListener("change",refreshAll);
@@ -1317,6 +1351,113 @@ async function rafraichirMaBoutique(){
     if(estCommercant&&!etaitActif)synchroniserTout(true);
   }
 }
+
+/* ================= STATISTIQUES ================= */
+let statsJours=30;
+function dateDe(s){
+  const m=String(s||"").match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+  if(m)return new Date(+m[3],+m[2]-1,+m[1]);
+  const d=new Date(s);return isNaN(d)?null:d;
+}
+function debutJour(d){const x=new Date(d);x.setHours(0,0,0,0);return x}
+function agreger(ventes,depenses){
+  const ca=ventes.reduce((s,x)=>s+(Number(x.total)||0),0);
+  const cout=ventes.reduce((s,x)=>s+(Number(x.unitCost)||0)*(Number(x.qty)||0),0);
+  const dep=depenses.reduce((s,x)=>s+(Number(x.amount)||0),0);
+  const du=ventes.reduce((s,x)=>s+(Number(x.due)||0),0);
+  return {ca,cout,brut:ca-cout,dep,net:ca-cout-dep,nb:ventes.length,moy:ventes.length?Math.round(ca/ventes.length):0,du};
+}
+function variation(cur,prev){
+  if(!(prev>0))return cur>0?'<small class="hausse">Nouveau</small>':'<small class="neutre">—</small>';
+  const p=Math.round((cur-prev)/prev*100);
+  if(p>0)return `<small class="hausse">▲ ${p} % vs période précédente</small>`;
+  if(p<0)return `<small class="baisse">▼ ${Math.abs(p)} % vs période précédente</small>`;
+  return '<small class="neutre">= stable</small>';
+}
+function afficherStats(){
+  if(!document.getElementById("kpisStats"))return;
+  document.querySelectorAll("#periodesStats button").forEach(b=>b.classList.toggle("on",Number(b.dataset.j)===statsJours));
+  const aujourdhui=debutJour(new Date());
+  const datees=db.sales.map(s=>({s,d:dateDe(s.date)}));
+  const dep=db.expenses.map(e=>({e,d:dateDe(e.date)}));
+  let debut,prevDebut;
+  if(statsJours){debut=new Date(aujourdhui);debut.setDate(debut.getDate()-(statsJours-1));prevDebut=new Date(debut);prevDebut.setDate(prevDebut.getDate()-statsJours)}
+  else{debut=new Date(0);prevDebut=null}
+  const finJour=new Date(aujourdhui);finJour.setDate(finJour.getDate()+1);
+  const dans=(d,a,b)=>d&&d>=a&&d<b;
+  const V=datees.filter(x=>dans(x.d,debut,finJour));
+  const D=dep.filter(x=>dans(x.d,debut,finJour));
+  const cur=agreger(V.map(x=>x.s),D.map(x=>x.e));
+  const prev=prevDebut?agreger(datees.filter(x=>dans(x.d,prevDebut,debut)).map(x=>x.s),dep.filter(x=>dans(x.d,prevDebut,debut)).map(x=>x.e)):null;
+  const kp=(titre,val,vari)=>`<div class="kpi"><span>${titre}</span><strong>${val}</strong>${vari||""}</div>`;
+  document.getElementById("kpisStats").innerHTML=
+    kp("Chiffre d'affaires",money(cur.ca),prev?variation(cur.ca,prev.ca):"")+
+    kp("Bénéfice net",money(cur.net),prev?variation(cur.net,prev.net):"")+
+    kp("Nombre de ventes",cur.nb,prev?variation(cur.nb,prev.nb):"")+
+    kp("Vente moyenne",money(cur.moy),"")+
+    kp("Dépenses",money(cur.dep),"")+
+    kp("Reste à encaisser",money(cur.du),"");
+  // Graphique
+  let seaux=[];
+  if(statsJours===0||statsJours>=90){
+    const parMois=statsJours===0;
+    const n=parMois?12:13;
+    for(let i=n-1;i>=0;i--){
+      let a,b,lib;
+      if(parMois){a=new Date(aujourdhui.getFullYear(),aujourdhui.getMonth()-i,1);b=new Date(a.getFullYear(),a.getMonth()+1,1);lib=a.toLocaleDateString("fr-FR",{month:"short"})}
+      else{b=new Date(finJour);b.setDate(b.getDate()-i*7);a=new Date(b);a.setDate(a.getDate()-7);lib="S"+(n-i)}
+      seaux.push({a,b,lib,v:0});
+    }
+  }else{
+    for(let i=statsJours-1;i>=0;i--){const a=new Date(aujourdhui);a.setDate(a.getDate()-i);const b=new Date(a);b.setDate(b.getDate()+1);seaux.push({a,b,lib:String(a.getDate()),v:0})}
+  }
+  datees.forEach(x=>{if(!x.d)return;const s=seaux.find(z=>x.d>=z.a&&x.d<z.b);if(s)s.v+=Number(x.s.total)||0});
+  const max=Math.max(1,...seaux.map(s=>s.v));
+  const g=document.getElementById("grapheStats");
+  g.innerHTML=cur.nb||seaux.some(s=>s.v>0)?`<div class="graphe">${seaux.map(s=>`<div class="col" title="${esc(s.lib)} : ${esc(money(s.v))}"><div class="barre ${s.v?"":"vide"}" style="height:${Math.max(2,Math.round(s.v/max*100))}%"></div></div>`).join("")}</div><div class="axe"><span>${esc(seaux[0].lib)}</span><span>${esc(seaux[seaux.length-1].lib)}</span></div>`:'<div class="empty">Pas encore de ventes sur cette période.</div>';
+  // Produits & catégories & clients
+  const parProd={},parCat={},parCli={};
+  V.forEach(({s})=>{
+    const k=s.productName||"Produit";(parProd[k]=parProd[k]||{qty:0,ca:0});parProd[k].qty+=Number(s.qty)||0;parProd[k].ca+=Number(s.total)||0;
+    const pr=db.products.find(p=>String(p.id)===String(s.productId));const cat=(pr&&pr.category)||"Autres";parCat[cat]=(parCat[cat]||0)+(Number(s.total)||0);
+    const cl=db.clients.find(c=>String(c.id)===String(s.clientId));const nom=(cl&&cl.name)||s.clientName||"Client de passage";
+    (parCli[nom]=parCli[nom]||{nb:0,ca:0});parCli[nom].nb++;parCli[nom].ca+=Number(s.total)||0;
+  });
+  const barres=(entrees,fmt)=>{
+    if(!entrees.length)return '<div class="empty">Pas encore de données.</div>';
+    const m=Math.max(1,...entrees.map(e=>e[1]));
+    return entrees.map(e=>`<div class="ligne-stat"><div class="tete"><span>${esc(e[0])}</span><b>${fmt(e)}</b></div><div class="fond"><i style="width:${Math.round(e[1]/m*100)}%"></i></div></div>`).join("");
+  };
+  const topP=Object.entries(parProd).sort((a,b)=>b[1].ca-a[1].ca).slice(0,5);
+  document.getElementById("topProduits").innerHTML=barres(topP.map(([n,v])=>[n,v.ca,v]),e=>esc(money(e[1]))+' <span class="muted">· '+e[2].qty+' vendu(s)</span>');
+  document.getElementById("parCategorie").innerHTML=barres(Object.entries(parCat).sort((a,b)=>b[1]-a[1]),e=>esc(money(e[1])));
+  const topC=Object.entries(parCli).sort((a,b)=>b[1].ca-a[1].ca).slice(0,5);
+  document.getElementById("topClients").innerHTML=barres(topC.map(([n,v])=>[n,v.ca,v]),e=>esc(money(e[1]))+' <span class="muted">· '+e[2].nb+' achat(s)</span>');
+  // Produits à relancer
+  const vendus=new Set(V.map(x=>String(x.s.productId)));
+  const relance=db.products.map(p=>({p,stock:p.variants.reduce((n,v)=>n+(Number(v.stock)||0),0)})).filter(x=>x.stock>0&&!vendus.has(String(x.p.id))).sort((a,b)=>b.stock-a.stock).slice(0,5);
+  document.getElementById("aRelancer").innerHTML=relance.length?relance.map(x=>`<div class="item" style="margin:6px 0"><b>${esc(x.p.name)}</b> <span class="muted">· ${x.stock} en stock</span></div>`).join(""):'<div class="empty">Tous vos produits en stock se sont vendus. Bravo !</div>';
+  // Commandes en ligne
+  const cs={"En attente":0,"Confirmée":0,"Livrée":0,"Refusée":0};
+  (commandesEnLigne||[]).forEach(c=>{const d=dateDe(c.cree_le);if(statsJours&&!dans(d,debut,finJour))return;if(c.statut in cs)cs[c.statut]++});
+  const tot=Object.values(cs).reduce((a,b)=>a+b,0);
+  document.getElementById("statsCommandes").innerHTML=tot?`<p>${tot} commande(s) : ⏳ ${cs["En attente"]} en attente · ✅ ${cs["Confirmée"]} confirmée(s) · 📦 ${cs["Livrée"]} livrée(s) · ❌ ${cs["Refusée"]} refusée(s)</p><p class="muted">Taux de refus : ${Math.round(cs["Refusée"]/tot*100)} %</p>`:'<div class="empty">Aucune commande en ligne sur cette période.</div>';
+  // Conseils
+  const c=[];
+  if(!cur.nb)c.push("Aucune vente sur cette période. Partagez le lien de votre boutique sur WhatsApp et sur vos réseaux.");
+  else{
+    const jours=[0,0,0,0,0,0,0];V.forEach(({s,d})=>{jours[d.getDay()]+=Number(s.total)||0});
+    const mj=jours.indexOf(Math.max(...jours));
+    if(Math.max(...jours)>0)c.push("Votre meilleur jour de vente est le <b>"+["dimanche","lundi","mardi","mercredi","jeudi","vendredi","samedi"][mj]+"</b>. Publiez vos nouveautés la veille.");
+    if(cur.ca>0)c.push("Votre marge est de <b>"+Math.round(cur.brut/cur.ca*100)+" %</b> sur les ventes.");
+    if(cur.net<0)c.push("Vos dépenses dépassent votre bénéfice : surveillez-les de près.");
+    if(prev&&prev.ca>0){const p=Math.round((cur.ca-prev.ca)/prev.ca*100);if(p>=10)c.push("Bravo, votre chiffre d'affaires a augmenté de <b>"+p+" %</b>.");else if(p<=-10)c.push("Votre chiffre d'affaires a baissé de <b>"+Math.abs(p)+" %</b> : essayez une promotion.")}
+    if(topP.length)c.push("Votre produit vedette : <b>"+esc(topP[0][0])+"</b>. Gardez-en toujours en stock.");
+    if(cur.du>0)c.push("Il vous reste <b>"+esc(money(cur.du))+"</b> à encaisser. Relancez vos clients.");
+  }
+  document.getElementById("conseilsStats").innerHTML=c.map(x=>`<div class="conseil">${x}</div>`).join("");
+}
+document.getElementById("periodesStats").addEventListener("click",e=>{const b=e.target.closest("button[data-j]");if(b){statsJours=Number(b.dataset.j);afficherStats()}});
 
 /* ================= MESSAGES (chat avec les clients) ================= */
 function majBadgePlus(){

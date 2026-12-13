@@ -1465,13 +1465,19 @@ function afficherAdmin(){
     let actions=waButton(b.whatsapp,"Bonjour, ici l'administrateur concernant votre boutique « "+b.nom+" ».");
     if(b.statut!=="validee")actions+=`<button class="success smallbtn" type="button" onclick="changerStatutBoutique('${esc(b.id)}','validee')">${b.statut==="bloquee"?"Réactiver":"Valider"}</button>`;
     if(b.statut!=="bloquee")actions+=`<button class="danger smallbtn" type="button" onclick="changerStatutBoutique('${esc(b.id)}','bloquee')">${b.statut==="validee"?"Suspendre":"Refuser / bloquer"}</button>`;
+    actions+=`<button class="light smallbtn" type="button" onclick="basculerVerifiee('${esc(b.id)}',${b.verifiee?"false":"true"})">${b.verifiee?"Retirer le badge ✅":"Marquer vérifiée ✅"}</button>`;
     return `<div class="item">
-      <b>${esc(b.nom)}</b> <span class="pill ${cls}">${esc(LIBELLE_STATUT[b.statut]||b.statut)}</span>
+      <b>${esc(b.nom)}</b> ${b.verifiee?'<span class="pill online">✅ Vérifiée</span>':""} <span class="pill ${cls}">${esc(LIBELLE_STATUT[b.statut]||b.statut)}</span>
       <p><b>Ville :</b> ${esc(b.ville||"Non précisée")} · <b>WhatsApp :</b> ${esc(b.whatsapp||"Non précisé")}</p>
       ${b.description?`<p class="muted">${esc(b.description)}</p>`:""}
       <p class="muted">${nb!==null?nb+" produit(s) · ":""}Inscrite le ${esc(b.cree_le?new Date(b.cree_le).toLocaleDateString("fr-FR"):"?")}</p>
       <div class="actions">${actions}</div></div>`;
   }).join("");
+}
+async function basculerVerifiee(bid,val){
+  const {data,error}=await supabaseClient.from("boutiques").update({verifiee:val}).eq("id",bid).select();
+  if(error||!data||!data.length){alert("Modification impossible : "+(error?messageErreur(error):"exécutez d'abord le fichier SQL « Supabase_verifiee.sql »."));return}
+  await chargerAdmin(false);
 }
 async function changerStatutBoutique(bid,statut){
   const b=boutiquesAdmin.find(x=>String(x.id)===String(bid));

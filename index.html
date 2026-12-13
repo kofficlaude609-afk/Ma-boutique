@@ -48,6 +48,7 @@ main{padding:17px 15px 35px;max-width:900px;margin:auto}
 .chat-send button{width:auto;margin:0;padding:12px 16px}
 .chatrow{display:flex;justify-content:space-between;gap:8px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0;background:#fff;cursor:pointer;font-size:14px}
 .chatrow small{color:var(--muted);display:block;margin-top:2px}
+.vbadge{display:inline-block;background:#dcfce7;color:#166534;border-radius:20px;padding:2px 9px;font-size:12px;font-weight:bold;vertical-align:middle}
 .mini-cart{width:34px;height:34px;border-radius:10px;background:var(--blue);color:#fff;display:grid;place-items:center;font-size:16px;flex:none}
 .price-row{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:2px}
 .low{font-size:11px;color:#c2410c;font-weight:bold;margin:3px 2px 0}
@@ -411,7 +412,9 @@ async function lireTout(table,colonnes){
 async function synchroniserProduits(){
  try{
   if(!supabaseClient) throw new Error("Pas de connexion");
-  const boutiquesDistantes=await lireTout("boutiques","id, nom, ville, whatsapp, description, statut, frais_livraison");
+  let boutiquesDistantes;
+  try{boutiquesDistantes=await lireTout("boutiques","id, nom, ville, whatsapp, description, statut, frais_livraison, verifiee");}
+  catch(e){boutiquesDistantes=await lireTout("boutiques","id, nom, ville, whatsapp, description, statut, frais_livraison");}
   const actives=boutiquesDistantes.filter(b=>b.statut==="validee");
   const parId=new Map(actives.map(b=>[String(b.id),b]));
   const produitsDistants=(await lireTout("produits","*")).filter(p=>parId.has(String(p.boutique_id)));
@@ -429,7 +432,7 @@ async function synchroniserProduits(){
    variants:variantesParProduit.get(String(p.id))||[]
   }));
   products=produitsEnLigne;
-  boutiques=actives.map(b=>({id:b.id,nom:b.nom,ville:b.ville,whatsapp:b.whatsapp,description:b.description,frais:b.frais_livraison==null?null:Number(b.frais_livraison)}))
+  boutiques=actives.map(b=>({id:b.id,nom:b.nom,ville:b.ville,whatsapp:b.whatsapp,description:b.description,verifiee:!!b.verifiee,frais:b.frais_livraison==null?null:Number(b.frais_livraison)}))
    .sort((x,y)=>String(x.nom).localeCompare(String(y.nom),"fr"));
   try{
    const rn=await supabaseClient.from("boutiques_notes").select("boutique_id,moyenne,nb");
@@ -450,6 +453,7 @@ async function synchroniserProduits(){
 function refreshProducts(){renderAll();}
 
 /* ===== BOUTIQUES ===== */
+function estVerifiee(id){const b=boutiques.find(x=>String(x.id)===String(id));return !!(b&&b.verifiee);}
 function shopStock(shopId){return products.filter(p=>String(p.boutiqueId)===String(shopId)&&getStock(p)>0).length;}
 function renderShops(){
  if(selectedShop&&!boutiques.some(b=>String(b.id)===String(selectedShop)))selectedShop=null;
@@ -457,7 +461,7 @@ function renderShops(){
  document.getElementById("shopCount").textContent=boutiques.length?boutiques.length+" boutique(s)":"";
  if(!boutiques.length){el.innerHTML='<div class="empty" style="width:100%"><div class="empty-icon">🏪</div>Aucune boutique pour le moment.</div>';renderShopBanner();return;}
  el.innerHTML=`<button class="shop ${selectedShop?'':'active'}" data-shop-id=""><b>Toutes les boutiques</b><small>${products.filter(p=>getStock(p)>0).length} produit(s)</small></button>`+
-  boutiques.map(b=>`<button class="shop ${String(selectedShop)===String(b.id)?'active':''}" data-shop-id="${escapeHTML(b.id)}"><b>🏪 ${escapeHTML(b.nom)}</b><small>${escapeHTML(b.ville||"")}${b.ville?" · ":""}${shopStock(b.id)} produit(s)${notesBoutiques[String(b.id)]?" · ⭐ "+notesBoutiques[String(b.id)].moy:""}</small></button>`).join("");
+  boutiques.map(b=>`<button class="shop ${String(selectedShop)===String(b.id)?'active':''}" data-shop-id="${escapeHTML(b.id)}"><b>🏪 ${escapeHTML(b.nom)}${b.verifiee?" ✅":""}</b><small>${escapeHTML(b.ville||"")}${b.ville?" · ":""}${shopStock(b.id)} produit(s)${notesBoutiques[String(b.id)]?" · ⭐ "+notesBoutiques[String(b.id)].moy:""}</small></button>`).join("");
  renderShopBanner();
 }
 function renderShopBanner(){
@@ -465,7 +469,8 @@ function renderShopBanner(){
  const b=selectedShop?boutiques.find(x=>String(x.id)===String(selectedShop)):null;
  if(!b){el.innerHTML="";return;}
  const wa=waNumero(b.whatsapp);
- el.innerHTML=`<div class="shop-banner"><h4>🏪 ${escapeHTML(b.nom)}</h4>
+ el.innerHTML=`<div class="shop-banner"><h4>🏪 ${escapeHTML(b.nom)}${b.verifiee?` <span class="vbadge">✅ Vérifiée</span>`:""}</h4>
+  ${b.verifiee?`<div class="stock">Boutique vérifiée par la plateforme (identité et boutique contrôlées).</div>`:""}
   ${b.ville?`<div class="stock">📍 ${escapeHTML(b.ville)}</div>`:""}
   ${b.description?`<div>${escapeHTML(b.description)}</div>`:""}
   <div class="stock">${notesBoutiques[String(b.id)]?"⭐ "+notesBoutiques[String(b.id)].moy+"/5 ("+notesBoutiques[String(b.id)].nb+" avis)":"⭐ Pas encore d'avis"}</div>
@@ -542,7 +547,7 @@ function renderProducts(){
  container.innerHTML=shown.map(p=>`
   <div class="card" data-product-id="${escapeHTML(p.id)}" role="button" tabindex="0">
    <div class="photo">${photoHTML(p)}<button type="button" class="heart" data-heart="${escapeHTML(p.id)}" aria-label="Favori">${favoris.has(String(p.id))?"❤️":"🤍"}</button></div><h4>${escapeHTML(p.name||"Produit")}</h4>
-   ${p.boutiqueNom?`<div class="shop-tag" style="margin:0 2px 5px">🏪 ${escapeHTML(p.boutiqueNom)}</div>`:""}<div class="price-row"><div class="price">${getPrice(p)}</div><span class="mini-cart" aria-hidden="true">🛒</span></div>${getStock(p)<=3?`<div class="low">Plus que ${getStock(p)} en stock</div>`:""}
+   ${p.boutiqueNom?`<div class="shop-tag" style="margin:0 2px 5px">🏪 ${escapeHTML(p.boutiqueNom)}${estVerifiee(p.boutiqueId)?" ✅":""}</div>`:""}<div class="price-row"><div class="price">${getPrice(p)}</div><span class="mini-cart" aria-hidden="true">🛒</span></div>${getStock(p)<=3?`<div class="low">Plus que ${getStock(p)} en stock</div>`:""}
   </div>
  `).join("")+(filtered.length>shown.length?`<div style="grid-column:1/-1"><button class="secondary" id="moreProducts" type="button">Voir plus de produits (${filtered.length-shown.length} restants)</button></div>`:"");
 }
@@ -553,7 +558,7 @@ function renderProducts(){
  document.getElementById("detailPhoto").innerHTML=photoHTML(selectedProduct);
  document.getElementById("detailName").textContent=selectedProduct.name||"Produit";
  document.getElementById("detailCategory").textContent="Catégorie : "+(selectedProduct.category||"Autre");
- {const nt=notesBoutiques[String(selectedProduct.boutiqueId)];document.getElementById("detailShop").textContent=selectedProduct.boutiqueNom?"🏪 Vendu par "+selectedProduct.boutiqueNom+(nt?" · ⭐ "+nt.moy+" ("+nt.nb+" avis)":""):"";}
+ {const nt=notesBoutiques[String(selectedProduct.boutiqueId)];document.getElementById("detailShop").textContent=selectedProduct.boutiqueNom?"🏪 Vendu par "+selectedProduct.boutiqueNom+(estVerifiee(selectedProduct.boutiqueId)?" ✅ vérifiée":"")+(nt?" · ⭐ "+nt.moy+" ("+nt.nb+" avis)":""):"";}
  currentVariants=Array.isArray(selectedProduct.variants)?selectedProduct.variants.filter(v=>Number(v.stock||0)>0):[];
  selectedVariantIndex=0;
  let choices=document.getElementById("variantChoices");

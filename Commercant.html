@@ -302,6 +302,7 @@ nav .feuille button.active{background:#1d4ed8;color:#fff}
 
 <section id="admin">
 <h2>Administration</h2>
+<div class="card"><h3>📊 Vue d'ensemble de la plateforme</h3><div id="statsPlateforme"><div class="empty">Chargement...</div></div></div>
 <div class="card">
 <div class="row" style="align-items:center"><div><h3>Boutiques inscrites</h3><p class="muted">Validez une boutique pour que ses produits apparaissent chez les clients.</p></div><div><button class="primary full" id="boutonActualiserAdmin" type="button" onclick="chargerAdmin()">Actualiser</button></div></div>
 <div id="listeBoutiques"><div class="empty">Chargement...</div></div>
@@ -719,7 +720,7 @@ let estAdmin = false;
 let modeHorsLigne = false;
 let boutiquesAdmin = [];
 let signalementsAdmin = [];
-let avisAdmin = [];
+let avisAdmin = [], statsPlat = null, statsPlatErreur = "";
 let clientsInscrits = [], clientsInscritsErreur = "";
 let nbAdminAttente = 0, nbMessagesNonLus = 0, conversationsBoutique = [], threadId = null, threadTimer = null, chargementConv = false;
 
@@ -1537,6 +1538,8 @@ async function chargerAdmin(silencieux){
   signalementsAdmin=rs.error?[]:(rs.data||[]);
   const ra=await supabaseClient.from("avis").select("*").order("cree_le",{ascending:false}).limit(100);
   avisAdmin=ra.error?[]:(ra.data||[]);
+  const rsp=await supabaseClient.rpc("admin_stats");
+  statsPlat=rsp.error?null:rsp.data;statsPlatErreur=rsp.error?(rsp.error.message||"erreur"):"";
   const rc=await supabaseClient.rpc("admin_liste_clients");
   clientsInscrits=rc.error?[]:(rc.data||[]);
   clientsInscritsErreur=rc.error?(rc.error.message||"erreur"):"";
@@ -1547,6 +1550,31 @@ async function chargerAdmin(silencieux){
   afficherSignalements();
   afficherAvis();
   afficherClientsInscrits();
+  afficherStatsPlateforme();
+}
+function afficherStatsPlateforme(){
+  const z=document.getElementById("statsPlateforme");if(!z)return;
+  if(!statsPlat){z.innerHTML='<div class="empty">Statistiques indisponibles'+(statsPlatErreur?' : '+esc(statsPlatErreur):'')+'</div>';return}
+  const s=statsPlat,b=s.boutiques||{},c=s.clients||{},o=s.commandes||{};
+  const kp=(titre,val,sous)=>`<div class="kpi"><span>${titre}</span><strong>${val}</strong>${sous?`<small class="neutre">${sous}</small>`:""}</div>`;
+  const taux=o.total?Math.round((Number(o.refusees)||0)/o.total*100):0;
+  const top=(s.top_boutiques||[]).filter(x=>x.commandes>0);
+  const maxc=Math.max(1,...top.map(x=>x.commandes));
+  const insc=s.inscriptions||[];const maxi=Math.max(1,...insc.map(x=>x.n));
+  z.innerHTML=`<div class="kpis">
+    ${kp("Boutiques",b.total||0,(b.validees||0)+" validée(s) · "+(b.en_attente||0)+" en attente")}
+    ${kp("Boutiques vérifiées ✅",b.verifiees||0,(b.bloquees||0)+" suspendue(s)")}
+    ${kp("Clients inscrits",c.total||0,"+"+(c.sept_jours||0)+" cette semaine")}
+    ${kp("Produits en ligne",s.produits||0,"")}
+    ${kp("Commandes",o.total||0,(o.sept_jours||0)+" cette semaine · "+(o.trente_jours||0)+" en 30 jours")}
+    ${kp("Valeur commandes confirmées",esc(money(o.valeur_livrees||0)),(o.livrees||0)+" livrée(s)")}
+    ${kp("Taux de refus",taux+" %",(o.refusees||0)+" refusée(s)")}
+    ${kp("Messages · Avis",(s.messages||0)+" · "+(s.avis||0),(s.signalements_a_traiter||0)+" signalement(s) à traiter")}
+  </div>
+  <h4 style="margin:12px 0 4px">Boutiques les plus actives</h4>
+  ${top.length?top.map(x=>`<div class="ligne-stat"><div class="tete"><span>${esc(x.nom)}</span><b>${x.commandes} cmd · ${esc(money(x.valeur))}</b></div><div class="fond"><i style="width:${Math.round(x.commandes/maxc*100)}%"></i></div></div>`).join(""):'<div class="empty">Pas encore de commandes.</div>'}
+  <h4 style="margin:12px 0 4px">Nouvelles inscriptions par semaine</h4>
+  ${insc.length?`<div class="graphe">${insc.map(x=>`<div class="col" title="Semaine du ${esc(x.sem)} : ${x.n}"><div class="barre" style="height:${Math.max(4,Math.round(x.n/maxi*100))}%"></div></div>`).join("")}</div><div class="axe"><span>${esc(insc[0].sem)}</span><span>${esc(insc[insc.length-1].sem)}</span></div>`:'<div class="empty">Pas de données.</div>'}`;
 }
 function afficherClientsInscrits(){
   const zone=document.getElementById("listeClientsInscrits");if(!zone)return;
